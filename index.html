@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#06111f" />
+  <title>Intra Squad Sunday League</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="favicon-64.png" type="image/png" />
+  <link rel="apple-touch-icon" href="app-icon-192.png" />
+  <style>
+    :root{
+      --navy:#0b2a5b; --blue:#155bd7; --sky:#eaf2ff; --gold:#d9a514;
+      --bg:#f5f7fb; --card:#ffffff; --text:#182033; --muted:#6b7280;
+      --border:#dbe3ef; --danger:#c62828; --success:#1b7f3a;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+    button,input,select{font:inherit}
+    .app{max-width:980px;margin:auto;min-height:100vh;background:var(--bg)}
+    header{background:linear-gradient(135deg,var(--navy),var(--blue));color:white;padding:22px 18px 72px;position:relative}
+    .header-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+    .login-btn{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.13);color:white;border-radius:999px;padding:9px 13px;font-weight:800;cursor:pointer;white-space:nowrap}
+    .login-btn:hover{background:rgba(255,255,255,.22)}
+    header h1{margin:0;font-size:25px;line-height:1.1}
+    header p{margin:8px 0 0;opacity:.85}
+    .hero{margin:-52px 14px 12px;background:var(--card);border-radius:18px;padding:16px;box-shadow:0 10px 28px rgba(11,42,91,.18);position:relative}
+    .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .kpi{background:var(--sky);padding:12px;border-radius:14px;text-align:center}
+    .kpi strong{display:block;font-size:20px;color:var(--navy)}
+    .kpi span{font-size:12px;color:var(--muted)}
+    nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);display:flex;overflow:auto;border-bottom:1px solid var(--border)}
+    nav button{border:0;background:transparent;padding:13px 15px;white-space:nowrap;color:var(--muted);font-weight:700}
+    nav button.active{color:var(--blue);border-bottom:3px solid var(--blue)}
+    main{padding:14px 14px 80px}
+    section{display:none}
+    section.active{display:block}
+    .grid{display:grid;gap:12px}
+    .cards-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:15px}
+    .card h2,.card h3{margin:0 0 10px}
+    .muted{color:var(--muted);font-size:13px}
+    .match{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+    .match:last-child{border-bottom:0}
+    .team-right{text-align:right}
+    .score{font-size:22px;font-weight:900;color:var(--navy);min-width:72px;text-align:center}
+    .badge{display:inline-block;background:var(--sky);color:var(--blue);padding:4px 8px;border-radius:999px;font-size:12px;font-weight:800}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:10px 6px;border-bottom:1px solid var(--border);text-align:center}
+    th:nth-child(2),td:nth-child(2){text-align:left}
+    th{color:var(--muted);font-size:11px;text-transform:uppercase}
+    .rank1{background:#fff8d9}
+    .rank2{background:#f3f4f6}
+    .rank3{background:#fff1e6}
+    .mini-team-logo{width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:7px;border-radius:7px;background:white;border:1px solid var(--border);padding:2px}
+    .scorer-row{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--border)}
+    .scorer-row:last-child{border-bottom:0}
+    .scorer-rank{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--sky);color:var(--blue);font-weight:900}
+    .scorer-rank.gold{background:#fff0b8;color:#8a6400}
+    .scorer-rank.silver{background:#eef0f3;color:#4b5563}
+    .scorer-rank.bronze{background:#ffe4cf;color:#8a421f}
+    .goal-total{font-size:22px;font-weight:900;color:var(--navy);text-align:right}
+    .goal-total small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase}
+    .admin-hidden{display:none!important}
+    .modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(5,15,35,.66);display:none;align-items:center;justify-content:center;padding:18px}
+    .modal-backdrop.open{display:flex}
+    .modal{width:min(420px,100%);background:white;border-radius:18px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+    .modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+    .modal-head h2{margin:0}
+    .icon-btn{border:0;background:#eef2f7;border-radius:10px;width:36px;height:36px;font-size:20px;cursor:pointer}
+    .error{display:none;color:var(--danger);background:#fff1f1;border-radius:10px;padding:9px 11px;font-size:13px}
+    .admin-status{font-size:12px;opacity:.9;margin-top:7px}
+    .team-card{overflow:hidden;padding:0}
+    .team-banner{height:8px;background:var(--team-color)}
+    .team-head{display:flex;gap:14px;align-items:center;padding:16px}
+    .team-logo-img{width:86px;height:86px;object-fit:contain;border-radius:16px;background:#fff;border:1px solid var(--border);padding:5px;flex:0 0 auto}
+    .team-media{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(220px,.65fr);gap:14px;padding:0 16px 16px}
+    .jersey-wrap{background:#f8fafc;border:1px solid var(--border);border-radius:14px;padding:8px;display:grid;place-items:center;min-height:220px}
+    .team-jersey-img{width:100%;max-height:360px;object-fit:contain;border-radius:10px}
+    .squad{border:1px solid var(--border);border-radius:14px;padding:12px;background:#fff}
+    .squad h4{margin:0 0 6px;color:var(--navy)}
+    .squad-list{margin:0;padding:0;list-style:none}
+    .squad-list li{padding:7px 4px;border-bottom:1px solid var(--border);font-size:14px}
+    .squad-list li:last-child{border-bottom:0}
+    .og-tag{color:#c62828;font-weight:900;margin-left:4px}
+    .captain-tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--sky);color:var(--blue);font-size:10px;font-weight:900;text-transform:uppercase}
+    .logo{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:white;font-weight:900;font-size:18px}
+    .player-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+    .player-row:last-child{border-bottom:0}
+    form{display:grid;gap:10px}
+    label{font-size:12px;font-weight:800;color:var(--muted)}
+    input,select{width:100%;border:1px solid var(--border);border-radius:12px;padding:11px;background:white}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .btn{border:0;border-radius:12px;padding:12px 14px;font-weight:900;background:var(--blue);color:white}
+    .btn.secondary{background:var(--navy)}
+    .btn.danger{background:var(--danger)}
+    .notice{padding:10px 12px;border-radius:12px;background:#eefbf2;color:var(--success);display:none}
+
+    .team-manager-list{margin-top:12px;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+    .team-manager-player{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:11px 12px;border-bottom:1px solid var(--border);background:#fff}
+    .team-manager-player:last-child{border-bottom:0}
+    .team-manager-player .btn{padding:8px 11px;font-size:12px}
+    .inactive-tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:#f3f4f6;color:#6b7280;font-size:10px;font-weight:900;text-transform:uppercase}
+    .live-table-notice{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fff1f1;color:#a11212;font-size:13px;border:1px solid #ffcaca}
+    .live-table-notice strong{display:block;margin-bottom:3px}
+    .setting-toggle{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:12px;background:#f8fbff;color:var(--text)}
+    .setting-toggle input{width:auto;margin-top:3px}
+    .setting-toggle span{display:grid;gap:3px}
+    .setting-toggle small{color:var(--muted);font-weight:400}
+
+    .own-goal-tag{display:inline-block;margin-left:5px;color:#c62828;font-weight:900;font-size:11px}
+    .admin-subsection{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+    .safe-note{margin-top:12px;padding:10px 12px;border-radius:12px;background:#eefbf2;color:#1b7f3a;font-size:13px}
+    footer{position:fixed;bottom:0;left:0;right:0;max-width:980px;margin:auto;background:white;border-top:1px solid var(--border);padding:8px 14px;text-align:center;color:var(--muted);font-size:12px}
+
+    .live-panel{display:none;margin-bottom:12px;border:2px solid #ef4444;background:linear-gradient(135deg,#fff7f7,#fff);box-shadow:0 10px 28px rgba(198,40,40,.12)}
+    .live-panel.visible{display:block}
+    .live-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+    .live-badge{display:inline-flex;align-items:center;gap:7px;background:#c62828;color:#fff;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:900;letter-spacing:.06em}
+    .live-dot{width:8px;height:8px;border-radius:50%;background:white;animation:pulse 1.1s infinite}
+    @keyframes pulse{50%{opacity:.25}}
+    .live-scoreboard{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;text-align:center}
+    .live-team{font-weight:900;font-size:18px}
+    .live-score{font-size:38px;font-weight:1000;color:var(--navy);white-space:nowrap}
+    .match-clock{font-variant-numeric:tabular-nums;font-size:22px;font-weight:900;color:#c62828;text-align:center;margin-top:10px}
+    .live-scorers{margin-top:14px;background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:12px}.live-scorers h3,.timeline h3{margin:0 0 8px;font-size:15px;color:var(--navy)}
+    .goal-scorer-item{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}.goal-scorer-item:last-child{border-bottom:0}.goal-side{font-size:11px;font-weight:900;color:var(--blue);text-transform:uppercase}
+
+    .live-team-scorers{display:grid;grid-template-columns:1fr 1fr;gap:14px}.live-team-scorer-column{min-width:0}.live-team-scorer-column.away{text-align:right}.live-team-scorer-column h4{margin:0 0 6px;color:var(--navy);font-size:13px}.team-scorers{margin-top:7px;font-size:12px;color:var(--text)}.team-scorers.right{text-align:right}.team-scorer-line{display:flex;justify-content:space-between;gap:8px;padding:3px 0}.team-scorers.right .team-scorer-line{flex-direction:row-reverse}.team-scorer-line strong{white-space:nowrap;color:var(--blue)}.team-scorers-empty{margin-top:7px;font-size:11px;color:var(--muted);font-style:italic}.result-with-scorers{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:start}.result-team{min-width:0}.result-away{text-align:right}.result-center{text-align:center}.result-score{font-size:25px;font-weight:1000;color:var(--navy);white-space:nowrap}.match .team-scorers{max-width:230px}.team-right .team-scorers{margin-left:auto}
+    .live-panel.paused{border-color:#b7791f}.live-panel.paused .live-badge{background:#b7791f}.live-panel.paused .match-clock{color:#b7791f}.live-panel.paused .live-dot{animation:none}
+    .timeline{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
+    .timeline-item{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+    .timeline-item:last-child{border-bottom:0}
+    .control-center{border:2px solid var(--navy);background:linear-gradient(180deg,#f7faff,#fff)}
+    .control-status{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;background:var(--sky);border-radius:12px;margin:10px 0}
+    .control-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .btn.success{background:var(--success)}
+    .btn.warning{background:#b7791f}
+    .btn.dark{background:#374151}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+    .quick-score{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:12px 0}
+    .quick-team{text-align:center;font-weight:800}
+    .quick-score button{width:100%;margin-top:6px}
+    .status-live{color:#c62828;font-weight:900}.status-paused,.status-halftime{color:#b7791f;font-weight:900}.status-finished{color:var(--success);font-weight:900}
+    .team-sheet-admin{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+    .team-sheet-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+    .team-sheet-box{border:1px solid var(--border);border-radius:14px;padding:12px;background:#f8fafc}
+    .team-sheet-box h4{margin:0 0 8px;color:var(--navy)}
+    .lineup-player{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #e8edf5;font-size:13px}
+    .lineup-player:last-child{border-bottom:0}.lineup-player input{width:auto}
+    .fixture-clickable{cursor:pointer}.fixture-clickable:hover{background:#f8fbff}
+    .fixture-details{grid-column:1/-1;margin-top:10px;padding:14px;border:1px solid var(--border);border-radius:14px;background:#f8fafc}
+    .fixture-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .fixture-detail-team h4{margin:0 0 8px;color:var(--navy)}
+    .fixture-detail-team.away{text-align:right}
+    .lineup-list{margin:0;padding:0;list-style:none}.lineup-list li{padding:4px 0;font-size:13px}
+    .live-match-tabs{display:flex;gap:8px;margin:14px 0 10px;border-bottom:1px solid var(--border)}
+    .live-match-tab{border:0;background:transparent;color:var(--muted);font-weight:900;padding:9px 14px;border-bottom:3px solid transparent;cursor:pointer}
+    .live-match-tab.active{color:var(--lime);border-bottom-color:var(--lime)}
+    .live-match-tab-panel{display:none}.live-match-tab-panel.active{display:block}
+    .live-lineup-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .live-lineup-team{background:#061624;border:1px solid var(--border);border-radius:14px;padding:14px}
+    .live-lineup-team.away{text-align:right}
+    .live-lineup-team-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+    .live-lineup-team.away .live-lineup-team-head{justify-content:flex-end}
+    .live-lineup-team-head h4{margin:0;color:#fff}
+    .live-lineup-logo{width:48px;height:48px;object-fit:contain}
+    @media(max-width:700px){.live-lineup-grid{grid-template-columns:1fr}.live-lineup-team.away{text-align:left}.live-lineup-team.away .live-lineup-team-head{justify-content:flex-start}}
+    .sub-list{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+    .sub-line{font-size:12px;padding:4px 0}.sub-in{color:var(--success);font-weight:800}.sub-out{color:var(--danger);font-weight:800}
+    .fixture-details-hint{font-size:11px;color:var(--muted);margin-top:6px}
+
+    .event-manager-head{display:flex;justify-content:space-between;gap:14px;align-items:end;margin-bottom:8px}
+    .event-manager-head h3{margin-bottom:4px}
+    .event-filter-label{min-width:280px}
+    .managed-event{display:grid;grid-template-columns:70px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)}
+    .managed-event:last-child{border-bottom:0}
+    .managed-event-minute{font-weight:900;color:var(--navy);text-align:center}
+    .managed-event-type{font-weight:800}
+    .delete-event-btn{border:0;border-radius:10px;padding:8px 11px;background:#fdecec;color:var(--danger);font-weight:900;cursor:pointer}
+    .delete-event-btn:hover{background:#ffdede}
+    @media(max-width:640px){
+      .cards-2{grid-template-columns:1fr}
+      .kpis{grid-template-columns:1fr 1fr 1fr}
+      .row{grid-template-columns:1fr}
+      .team-media{grid-template-columns:1fr}
+      .team-head{align-items:flex-start}
+      .team-logo-img{width:72px;height:72px}
+      header h1{font-size:22px}
+      th,td{padding:8px 4px;font-size:12px}
+      .event-manager-head{display:block}
+      .event-filter-label{display:block;min-width:0;margin-top:10px}
+      .managed-event{grid-template-columns:52px 1fr auto;gap:8px}
+      .control-actions{grid-template-columns:1fr 1fr}
+      .live-team{font-size:14px}.live-score{font-size:30px}
+      .result-with-scorers{grid-template-columns:1fr auto 1fr;gap:7px}.result-team{font-size:12px}.team-scorer-line{font-size:11px}.live-team-scorers{gap:8px}
+      .team-sheet-grid,.fixture-detail-grid{grid-template-columns:1fr}.fixture-detail-team.away{text-align:left}
+    }
+
+    /* ===== v3.3.0 Match-Day Visual Refresh ===== */
+    :root{
+      --navy:#071a31;--blue:#1b67e8;--sky:#12263d;--gold:#f6b817;
+      --bg:#030b15;--card:#081727;--card2:#0b1d31;--text:#f4f8ff;--muted:#96a9bf;
+      --border:#20364e;--danger:#ef3340;--success:#69c522;--lime:#7bdc26;
+    }
+    body{
+      background:
+        radial-gradient(circle at 50% -10%,rgba(24,95,177,.27),transparent 34%),
+        radial-gradient(circle at 8% 88%,rgba(48,132,61,.13),transparent 30%),
+        linear-gradient(180deg,#020711 0%,#06111f 55%,#020811 100%);
+      color:var(--text);min-height:100vh;
+    }
+    .app{max-width:1500px;background:transparent;padding:0 18px}
+    header{padding:20px 6px 16px;background:rgba(2,8,18,.92);border-bottom:1px solid rgba(120,155,190,.2);position:relative}
+    .header-row{align-items:center}
+    .brand{display:flex;align-items:center;gap:14px;min-width:0}
+    .league-logo{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 5px 12px rgba(0,0,0,.35));flex:0 0 auto}
+    .brand-copy h1{font-size:25px;letter-spacing:.02em;text-transform:uppercase}
+    .brand-copy p{font-size:12px;letter-spacing:.24em;text-transform:uppercase;margin-top:3px;color:#d8e4f3;opacity:.92}
+    .admin-status{color:#78d828}
+    .login-btn{border-color:#8b6b20;background:rgba(20,30,44,.76);border-radius:12px;padding:11px 16px}
+    .login-btn:hover{background:#10243a}
+    .hero{margin:0 0 14px;background:linear-gradient(180deg,rgba(9,25,43,.98),rgba(6,18,31,.98));border:1px solid var(--border);box-shadow:none;border-radius:16px;padding:12px}
+    .kpi{background:rgba(14,38,63,.88);border:1px solid #183d60}
+    .kpi strong{color:#fff}.kpi span{color:var(--muted)}
+    nav{top:0;background:rgba(3,10,20,.96);border:1px solid var(--border);border-radius:14px;margin-bottom:14px;padding:0 8px}
+    nav button{color:#c3cfdd;padding:14px 17px;cursor:pointer}
+    nav button.active{color:var(--lime);border-bottom-color:var(--lime)}
+    main{padding:0 0 78px}
+    .card{background:linear-gradient(180deg,rgba(9,25,43,.96),rgba(5,17,30,.97));border-color:var(--border);box-shadow:0 12px 30px rgba(0,0,0,.14)}
+    .card h2,.card h3,.card h4{color:#fff}
+    .muted{color:var(--muted)}
+    .badge{background:#17334f;color:#d8e9f8}
+    table{color:#e9f2fb} th{color:#8fa5bb} th,td{border-color:#1b3249}
+    .rank1,.rank2,.rank3{background:transparent}
+    .rank1 td:first-child{color:#f4c73f;font-weight:900}.rank2 td:first-child{color:#c5d1df;font-weight:900}.rank3 td:first-child{color:#d8935d;font-weight:900}
+    .mini-team-logo{background:#fff;border-color:#2d4963}
+    .btn{background:linear-gradient(135deg,#2477ec,#155ed3);box-shadow:0 6px 14px rgba(20,93,210,.2);cursor:pointer}
+    .btn.secondary{background:#12345f}.btn.danger{background:#c92a36}.btn.success{background:#278d45}.btn.warning{background:#a86c16}
+    input,select{background:#071729;color:#eff7ff;border-color:#29445f} option{background:#071729;color:#fff}
+    label{color:#b3c3d4}
+    .modal{background:#081727;border:1px solid var(--border);color:#fff}.icon-btn{background:#122840;color:#fff}
+    .team-head,.squad,.team-sheet-box,.fixture-details,.live-scorers,.timeline{background:#07182a;border-color:var(--border)}
+    .jersey-wrap{background:#07111d;border-color:var(--border)}
+    .squad-list li,.player-row,.scorer-row,.managed-event,.team-manager-player{border-color:#1b3249}
+    .team-manager-player{background:#07182a}
+    footer{max-width:1500px;background:rgba(3,10,20,.96);border-color:#1e354c;color:#8da1b6}
+
+    /* Home dashboard */
+    #home .live-panel{position:relative;overflow:hidden;margin-bottom:18px;padding:22px;border:1px solid #294b68;background:
+      radial-gradient(circle at 10% 4%,rgba(255,255,255,.16) 0 1px,transparent 2px),
+      radial-gradient(circle at 88% 6%,rgba(255,255,255,.15) 0 1px,transparent 2px),
+      linear-gradient(180deg,rgba(5,26,52,.93),rgba(4,17,31,.95) 68%,rgba(22,73,37,.72) 100%);
+      box-shadow:0 16px 50px rgba(0,0,0,.3)}
+    #home .live-panel:before,#home .live-panel:after{content:"";position:absolute;top:22px;width:180px;height:80px;background:radial-gradient(ellipse,rgba(255,255,255,.25),rgba(255,255,255,0) 67%);filter:blur(5px);pointer-events:none}
+    #home .live-panel:before{left:-35px;transform:rotate(-17deg)}#home .live-panel:after{right:-35px;transform:rotate(17deg)}
+    .live-head,.live-scoreboard,.match-clock,.live-scorers,.timeline{position:relative;z-index:1}
+    .live-badge{background:#ed2635;box-shadow:0 0 20px rgba(237,38,53,.25)}
+    .live-score{color:#fff;font-size:48px}.match-clock{color:var(--lime)}.live-team{font-size:21px}
+    .home-dashboard{display:grid;grid-template-columns:1.05fr 1.35fr 1fr 1.25fr;gap:14px;align-items:stretch}
+    .home-dashboard>.card{margin:0;min-height:225px}
+    .home-card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+    .home-card-title h3{margin:0;text-transform:uppercase;font-size:14px;letter-spacing:.03em}
+    .home-card-icon{font-size:20px}
+    .home-standings table{font-size:12px}.home-standings th,.home-standings td{padding:8px 3px}.home-standings th:nth-child(2),.home-standings td:nth-child(2){text-align:left}
+    #topScorers .player-row{padding:10px 0}#topScorers .player-row strong{color:#fff}
+    .quick-links{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px}
+    .quick-link{display:flex;align-items:center;gap:12px;border:1px solid var(--border);background:linear-gradient(135deg,#071b2d,#07131f);border-radius:14px;padding:16px;color:#fff;text-decoration:none;cursor:pointer;min-height:95px}
+    .quick-link:hover{border-color:#4f7ca2;transform:translateY(-1px)}
+    .quick-link .qicon{font-size:30px;color:var(--lime);width:38px;text-align:center}.quick-link strong{display:block;font-size:14px;text-transform:uppercase}.quick-link span{display:block;color:var(--muted);font-size:12px;margin-top:4px;line-height:1.4}
+    .section-title-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .home-no-live{display:block;background:linear-gradient(180deg,#071c31,#061421);border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:18px;text-align:center}
+    .home-no-live .league-mark{width:70px;height:70px;object-fit:contain;margin-bottom:6px}
+    .home-no-live h2{margin:4px 0;color:#fff}.home-no-live p{margin:6px 0;color:var(--muted)}
+    .fixture-clickable:hover{background:#0a2035}.fixture-details{background:#061624}
+    .live-table-notice{background:#3a1018;color:#ffd5d9;border-color:#6c2631}
+    .setting-toggle{background:#07182a;border-color:var(--border);color:#fff}
+    .safe-note{background:#0d2b1b;color:#9ce5ae}
+
+    @media(max-width:1050px){.home-dashboard{grid-template-columns:1fr 1fr}.quick-links{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:700px){
+      .app{padding:0 9px}.league-logo{width:46px;height:46px}.brand-copy h1{font-size:18px}.brand-copy p{font-size:9px;letter-spacing:.15em}
+      header{padding:14px 2px 12px}.login-btn{padding:9px 10px;font-size:12px}
+      nav{border-radius:10px;margin-bottom:10px}nav button{padding:12px 13px}
+      .hero{display:none}.home-dashboard{grid-template-columns:1fr}.quick-links{grid-template-columns:1fr 1fr}.live-score{font-size:36px}.live-team{font-size:15px}
+      #home .live-panel{padding:16px 12px}.home-dashboard>.card{min-height:auto}
+      .home-standings{overflow:visible}.home-standings>div{overflow-x:auto;-webkit-overflow-scrolling:touch}
+      .home-standings table{width:100%;min-width:0;table-layout:auto;font-size:12px}
+      .home-standings th,.home-standings td{padding:9px 4px}
+      .home-standings th:nth-child(2),.home-standings td:nth-child(2){min-width:145px;white-space:normal}
+      .home-standings .mini-team-logo{width:22px;height:22px;margin-right:5px;vertical-align:middle}
+    }
+
+    /* v4 professional modules */
+    .award-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .award-card{background:linear-gradient(145deg,#07182a,#0b2239);border:1px solid #28445e;border-radius:16px;padding:16px;min-height:135px;position:relative;overflow:hidden}
+    .award-card:after{content:"";position:absolute;width:110px;height:110px;border-radius:50%;right:-38px;top:-42px;background:radial-gradient(circle,rgba(132,204,22,.18),transparent 68%)}
+    .award-icon{font-size:28px;margin-bottom:8px}.award-title{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:900}.award-name{font-size:20px;font-weight:1000;color:#fff;margin-top:4px}.award-meta{font-size:12px;color:#9fb0c1;margin-top:5px}
+    .profile-clickable{cursor:pointer;transition:transform .15s ease,background .15s ease}.profile-clickable:hover{transform:translateY(-1px);background:#0b2239}
+    .player-profile-head{display:flex;align-items:center;gap:14px;margin-bottom:14px}.player-profile-logo{width:72px;height:72px;object-fit:contain;background:white;border-radius:16px;padding:5px}.player-profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.profile-stat{background:#07182a;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}.profile-stat strong{display:block;font-size:20px;color:#fff}.profile-stat span{font-size:10px;color:var(--muted);text-transform:uppercase}
+    .match-stat-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}.match-stat-row{display:contents}.match-stat-value{font-size:22px;font-weight:1000;color:#fff;text-align:center}.match-stat-label{text-align:center;color:var(--muted);font-size:12px}.match-stat-team{text-align:center;font-weight:900;color:#fff}
+    .install-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(132,204,22,.45);background:rgba(132,204,22,.08);color:#d7ff9a;border-radius:999px;padding:9px 12px;font-weight:900;cursor:pointer;white-space:nowrap}.install-btn.show{display:inline-flex;align-items:center;gap:6px}
+    @media(max-width:700px){.award-grid{grid-template-columns:1fr}.player-profile-stats{grid-template-columns:repeat(2,1fr)}.install-btn{padding:8px 10px;font-size:12px}}
+
+  
+    /* Gallery */
+    .gallery-toolbar{display:flex;gap:10px;align-items:end;justify-content:space-between;margin-bottom:14px}
+    .gallery-toolbar label{min-width:min(420px,100%)}
+    .gallery-match-group{margin-bottom:20px}
+    .gallery-match-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+    .gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .gallery-grid.compact-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .gallery-item{overflow:hidden;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+    .gallery-item.compact{border-radius:12px}
+    .gallery-media{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#020617}
+    .gallery-video-wrap{position:relative;width:100%;aspect-ratio:16/9;background:#020617}
+    .gallery-video-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+    .gallery-meta{padding:10px}
+    .gallery-caption{font-weight:800;margin-bottom:4px}
+    .gallery-external{display:grid;place-items:center;min-height:160px;padding:20px;background:#081827;color:#d7ff9a;font-weight:900;text-decoration:none}
+    .gallery-empty{padding:28px;text-align:center;border:1px dashed var(--border);border-radius:14px}
+    .fixture-gallery{grid-column:1/-1;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+    .fixture-gallery h4{margin:0 0 10px}
+    .gallery-admin-panel{margin-top:16px;border:2px solid var(--navy)}
+    .gallery-upload-box{display:grid;gap:10px}
+    .gallery-upload-progress{min-height:20px;font-size:12px;color:var(--muted)}
+    .gallery-admin-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+    .delete-media-btn{margin-top:8px;border:0;border-radius:9px;padding:7px 9px;background:#fdecec;color:var(--danger);font-weight:900;cursor:pointer}
+    .neutral-calendar{width:20px;height:20px;display:inline-block;vertical-align:-4px}
+    @media(max-width:760px){
+      .gallery-grid,.gallery-admin-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .gallery-grid.compact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(max-width:480px){
+      .gallery-grid,.gallery-admin-list,.gallery-grid.compact-grid{grid-template-columns:1fr}
+      .gallery-toolbar{display:block}.gallery-toolbar label{display:block}
+    }
+
+  
+    .header-actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+    @media(max-width:700px){
+      header{padding:14px 12px 13px!important}
+      .header-row{display:grid!important;grid-template-columns:1fr!important;gap:12px!important;align-items:start!important}
+      .brand{width:100%;display:grid!important;grid-template-columns:54px minmax(0,1fr);gap:11px!important;align-items:center!important}
+      .league-logo{width:54px!important;height:54px!important}
+      .brand-copy{min-width:0}
+      .brand-copy h1{font-size:20px!important;line-height:1.05!important;white-space:nowrap;margin:0!important}
+      .brand-copy p{font-size:10px!important;letter-spacing:.18em!important;margin-top:4px!important;white-space:nowrap}
+      .admin-status{font-size:11px!important;line-height:1.25!important;margin-top:5px!important;max-width:100%}
+      .header-actions{width:100%;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px!important;justify-content:stretch!important}
+      .header-actions .install-btn,.header-actions .login-btn{width:100%;min-width:0;display:flex!important;align-items:center;justify-content:center;padding:10px 8px!important;font-size:13px!important;overflow:hidden;text-overflow:ellipsis}
+      nav{scrollbar-width:none}
+      nav::-webkit-scrollbar{display:none}
+      nav button{padding:12px 14px;font-size:14px}
+    }
+    @media(max-width:390px){
+      .brand-copy h1{font-size:18px!important}
+      .header-actions .install-btn,.header-actions .login-btn{font-size:12px!important}
+    }
+
+  
+    .latest-results-list{display:grid;gap:12px}
+    .latest-result-item{border:1px solid var(--border);border-radius:14px;padding:12px;background:rgba(255,255,255,.02)}
+    .latest-result-meta{text-align:center;margin-bottom:8px;font-size:12px;color:var(--muted)}
+    .latest-result-item .result-score{font-size:28px;line-height:1;font-weight:1000;white-space:nowrap}
+    .completed-match-summary{grid-column:1/-1;border-bottom:1px solid var(--border);padding:0 0 16px;margin-bottom:16px}
+    .completed-match-summary .result-with-scorers{margin:0}
+    .team-player-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+    .team-player-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--border);border-radius:11px;cursor:pointer}
+    .team-player-row:hover{background:rgba(125,211,252,.06)}
+    .team-player-name{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+    .team-player-stats{font-size:12px;color:var(--muted);white-space:nowrap;text-align:right}
+    .team-player-extra{font-size:11px;color:var(--muted);margin-top:3px}
+    @media(max-width:560px){
+      .team-player-row{grid-template-columns:1fr}
+      .team-player-stats{text-align:left;white-space:normal}
+      .latest-result-item .result-with-scorers{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+      .latest-result-item .result-score{font-size:23px}
+    }
+
+  
+    .backup-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+    .backup-file-label{display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:12px;padding:10px;font-weight:900;cursor:pointer;background:var(--card)}
+    .backup-file-label input{display:none}
+    .backup-status{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(125,211,252,.07);font-size:12px;color:var(--muted)}
+    @media(max-width:560px){.backup-actions{grid-template-columns:1fr}}
+
+  
+    /* v1.0.13: high-contrast result scores and scorer-minute placement */
+    .result-score,.score{color:#2f9bff !important;}
+    .result-score{font-weight:1000;text-shadow:0 0 14px rgba(47,155,255,.18);}
+    .team-scorer-line{align-items:baseline;}
+    .team-scorer-line span{display:inline;}
+    .team-scorer-line strong{display:inline;margin-left:6px;color:#8eea31 !important;font-weight:900;}
+    .team-scorers.right .team-scorer-line strong{margin-left:6px;margin-right:0;}
+
+  
+    .upcoming-fixtures{min-height:180px}
+    .upcoming-slide{text-align:center;padding:6px 2px}.upcoming-count{font-size:11px;color:var(--muted);margin-bottom:8px}
+    .upcoming-teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}.upcoming-teams>div:first-child,.upcoming-teams>div:last-child{display:flex;align-items:center;justify-content:center;gap:7px}
+    .upcoming-vs{font-weight:1000;color:#7dd3fc}.upcoming-meta{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.45}
+    .upcoming-controls{display:grid;grid-template-columns:38px 1fr 38px;gap:8px;align-items:center;margin-top:12px}.upcoming-controls button{border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);border-radius:10px;height:34px;font-size:22px;cursor:pointer}
+    .upcoming-dots{display:flex;justify-content:center;gap:6px}.upcoming-dots span{width:6px;height:6px;border-radius:99px;background:var(--border)}.upcoming-dots span.active{background:#7dd3fc;width:18px}
+    .team-management-info{display:grid;gap:8px;margin-bottom:14px;padding:12px;border:1px solid var(--border);border-radius:12px;background:rgba(125,211,252,.04)}.team-management-info div{display:grid;gap:3px}.team-management-info span{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}.team-management-info strong{font-size:13px;line-height:1.4}
+    .completed-team-events{display:grid;gap:5px;margin-top:7px}.completed-event-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:4px}
+    .team-card-events{display:grid;gap:3px}.team-card-line{display:flex;align-items:center;gap:6px;font-size:12px}.yellow-card-detail,.red-card-detail{width:9px;height:13px;border-radius:2px;display:inline-block;flex:0 0 auto}.yellow-card-detail{background:#facc15}.red-card-detail{background:#ef4444}.team-cards-empty{font-size:11px;color:var(--muted)}
+    .future-events-list{display:grid;gap:12px;margin-top:14px}.future-event-card{display:grid;grid-template-columns:145px 1fr;gap:16px;padding:15px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.02)}.future-event-date{font-weight:1000;color:#7dd3fc}.future-event-main{display:flex;gap:10px;align-items:flex-start}.future-event-icon{font-size:22px}.future-event-main ul{margin:7px 0 0;padding-left:18px;color:var(--muted);font-size:12px}
+    @media(max-width:600px){.future-event-card{grid-template-columns:1fr;gap:6px}.upcoming-teams{gap:5px}.upcoming-teams strong{font-size:12px}}
+
+  
+    .gallery-remove-visible{display:block!important;width:calc(100% - 16px)!important;margin:8px!important;padding:10px 8px!important;border-radius:10px!important;font-weight:1000!important;position:relative!important;z-index:5!important}
+    @media(max-width:600px){.gallery-remove-visible{font-size:13px!important;min-height:42px!important}}
+
+  
+    .delete-media-btn{display:block!important;width:calc(100% - 16px)!important;margin:8px!important;padding:10px 12px!important;border:1px solid rgba(239,68,68,.55)!important;border-radius:10px!important;background:rgba(239,68,68,.12)!important;color:#fecaca!important;font-weight:1000!important;cursor:pointer!important;position:relative!important;z-index:20!important}
+    .delete-media-btn:hover{background:rgba(239,68,68,.22)!important}
+    .delete-media-btn:disabled{opacity:.65;cursor:wait!important}
+
+  
+    #top-scorers .scorer-row{display:grid!important;grid-template-columns:56px minmax(0,1fr) 84px!important;gap:14px!important;align-items:center!important}
+    #top-scorers .goal-total{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-width:72px!important;text-align:center!important}
+    #top-scorers .goal-number{display:block!important;color:#38a9ff!important;font-size:38px!important;line-height:1!important;font-weight:1000!important;text-shadow:0 0 14px rgba(56,169,255,.28)!important}
+    #top-scorers .goal-total small{display:block!important;color:#dbeafe!important;font-size:12px!important;line-height:1.1!important;font-weight:1000!important;letter-spacing:.04em!important;margin-top:5px!important}
+    @media(max-width:600px){
+      #top-scorers .scorer-row{grid-template-columns:54px minmax(0,1fr) 72px!important;gap:10px!important;padding:16px 6px!important}
+      #top-scorers .scorer-row>div:nth-child(2){min-width:0!important}
+      #top-scorers .scorer-row>div:nth-child(2)>strong{font-size:18px!important;line-height:1.15!important}
+      #top-scorers .scorer-row .muted{font-size:13px!important;line-height:1.25!important}
+      #top-scorers .goal-number{font-size:34px!important}
+      #top-scorers .goal-total small{font-size:11px!important}
+    }
+
+  
+    .final-auto-note{font-size:11px;color:#7dd3fc;margin-top:4px}
+    .final-resolution-banner{margin-bottom:12px;padding:10px 12px;border:1px solid rgba(125,211,252,.35);border-radius:10px;background:rgba(125,211,252,.06);font-size:12px;font-weight:800;color:#d9f5ff}
+
+    /* ===== v1.1.2 Multi-Competition Interface ===== */
+    .competition-context-wrap{display:flex;justify-content:center;margin:12px 0}
+    .competition-context{border:1px solid #1aa864;background:#071b24;color:#dfffee;border-radius:12px;padding:10px 16px;cursor:pointer;box-shadow:0 7px 22px rgba(0,0,0,.16)}
+    .competition-context .context-label{color:#9bb4c9;margin-right:5px}.competition-context strong{color:#72efad}
+    .primary-nav{display:grid;grid-template-columns:repeat(5,1fr);overflow:visible}
+    .primary-nav button{display:flex;justify-content:center;align-items:center;gap:7px}.primary-nav #adminTab{display:none!important}
+    .current-pill{display:inline-block;background:#24d26c;color:#04210f;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:1000;letter-spacing:.06em;margin-bottom:8px}
+    .standings-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.standings-scroll table{min-width:620px}
+    .text-link{border:0;background:transparent;color:#7bdc26;font-weight:900;cursor:pointer}
+    .section-heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:12px}.section-heading h2{margin:0}
+    .competition-catalog{display:grid;gap:14px;margin-bottom:14px}
+    .competition-group{background:linear-gradient(180deg,rgba(9,25,43,.96),rgba(5,17,30,.97));border:1px solid var(--border);border-radius:16px;overflow:hidden}
+    .competition-group-title{padding:11px 14px;background:#0d3155;font-weight:1000;color:#fff}
+    .competition-item{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:13px 14px;border-top:1px solid var(--border);cursor:pointer}
+    .competition-item:hover{background:#0d2238}.competition-item.active{background:rgba(105,197,34,.08);box-shadow:inset 3px 0 #69c522}
+    .competition-icon{font-size:23px}.competition-item strong{display:block}.competition-item small{color:var(--muted)}
+    .status-chip{font-size:10px;font-weight:1000;text-transform:uppercase;padding:5px 8px;border-radius:999px;background:#19334d;color:#bcd0e3}
+    .status-chip.current{background:#1eb85a;color:#041b0d}.status-chip.completed{background:#31506a;color:#e5eef6}.status-chip.upcoming{background:#d6a71c;color:#1b1400}
+    .competition-overview-card{margin-top:14px}.competition-overview-hero{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start}.competition-overview-hero h2{margin:0 0 6px}
+    .competition-format{margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:12px;background:#06131f}.competition-format strong{color:#fff}
+    .qualification-flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}.qualification-flow span{padding:7px 10px;border-radius:9px;background:#0d2e4b;font-weight:800}.qualification-flow b{color:#6ce893}
+    .context-page-title{font-size:12px;color:#70dfff;font-weight:900;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px 4px}
+    .stats-tabs{display:flex;gap:8px;overflow-x:auto;margin:10px 0 14px;border-bottom:1px solid var(--border)}
+    .stats-tab{border:0;background:transparent;color:var(--muted);font-weight:900;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}.stats-tab.active{color:var(--lime);border-bottom-color:var(--lime)}
+    .stats-panel{display:none}.stats-panel.active{display:block}.leader-row{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--border)}
+    .more-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.more-menu button{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;text-align:left;column-gap:10px;border:1px solid var(--border);background:#071729;color:#fff;border-radius:13px;padding:13px;cursor:pointer}.more-menu button>span{grid-row:1/3;font-size:24px;align-self:center}.more-menu small{color:var(--muted)}
+    .competition-switcher-sheet{max-height:min(78vh,720px);overflow:auto}.competition-switch-list{display:grid;gap:7px}.competition-switch-option{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;width:100%;border:1px solid var(--border);background:#071729;color:#fff;border-radius:12px;padding:11px;text-align:left;cursor:pointer}.competition-switch-option.selected{border-color:#32d875;background:#0a2a22}
+    .competition-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.competition-admin-actions .btn{flex:1;min-width:170px}
+    .qualification-row td{border-bottom:2px dashed #25d56f!important}.qualification-note{padding:8px 10px;color:#76e7a2;font-size:11px;font-weight:900;text-align:center}
+    @media(max-width:700px){.app{padding:0 8px}.brand-copy h1{font-size:17px!important}.brand-copy p{font-size:9px!important;letter-spacing:.1em!important}.league-logo{width:48px;height:48px}.header-actions{gap:5px}.install-btn,.login-btn{padding:9px 10px!important;font-size:11px!important}.primary-nav{position:fixed;bottom:0;left:0;right:0;top:auto;z-index:70;margin:0;border-radius:0;border-width:1px 0 0;background:rgba(3,10,20,.98);padding-bottom:env(safe-area-inset-bottom)}.primary-nav button{flex-direction:column;gap:2px;padding:8px 4px!important;font-size:17px}.primary-nav button span{font-size:10px}.competition-context-wrap{margin:8px 0}.competition-context{width:100%;font-size:12px}.hero{margin-bottom:10px}.more-menu{grid-template-columns:1fr}.competition-overview-hero{grid-template-columns:1fr}.competition-switcher-modal{align-items:flex-end;padding:0}.competition-switcher-sheet{width:100%;border-radius:20px 20px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}footer{display:none}main{padding-bottom:86px}}
+  
+    /* ===== v1.1.2 Clean Responsive Tables + safer Admin ===== */
+    body{overflow-x:hidden}
+    .app,main,section,.home-dashboard,.home-dashboard>*{min-width:0;max-width:100%}
+    #home .home-no-live{padding:18px 14px;margin-bottom:12px}
+    #home .home-no-live h2{font-size:clamp(19px,5vw,26px);line-height:1.15}
+    #home .home-no-live p{font-size:12px;line-height:1.45}
+    .status-chip.cancelled{background:#5a2530;color:#ffd7dc}
+    .competition-admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .competition-admin-actions .btn{flex:1 1 170px}
+    @media(max-width:700px){
+      main{padding-left:4px;padding-right:4px}
+      .competition-context-wrap{margin:8px 0 10px}
+      .competition-context{width:100%;text-align:center;padding:9px 10px}
+      #home .home-dashboard{gap:10px}
+      #home .card{padding:12px;border-radius:14px}
+      #home .home-card-title{gap:6px}
+      #home .home-card-title h3{font-size:15px}
+      #home .quick-links{grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+      #home .quick-link{min-height:82px;padding:10px}
+      #home .quick-link .qicon{font-size:23px;width:30px}
+      #home .quick-link strong{font-size:12px}
+      #home .quick-link span span{font-size:10px}
+      #home .home-standings{overflow:hidden}
+      #home .home-standings .standings-scroll{overflow:visible}
+      #home .home-standings table{width:100%;min-width:0!important;table-layout:fixed;font-size:10px}
+      #home .home-standings th,#home .home-standings td{padding:7px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #home .home-standings th:nth-child(1),#home .home-standings td:nth-child(1){width:22px}
+      #home .home-standings th:nth-child(2),#home .home-standings td:nth-child(2){width:34%;min-width:0!important;white-space:nowrap}
+      #home .home-standings th:nth-child(n+3),#home .home-standings td:nth-child(n+3){width:auto}
+      #home .home-standings .mini-team-logo{display:none}
+      .row{grid-template-columns:1fr}
+      .competition-admin-actions{display:grid;grid-template-columns:1fr}
+      .competition-admin-actions .btn{width:100%}
+    }
+    @media(max-width:390px){
+      #home .home-standings table{font-size:9px}
+      #home .home-standings th,#home .home-standings td{padding:6px 1px}
+      #home .quick-links{grid-template-columns:1fr}
+    }
+
+    /* ===== v1.1.2: standings always fit the current screen; never horizontally scroll ===== */
+    .standings-scroll,.full-standings-fit{width:100%;max-width:100%;overflow:visible!important}
+    .standings-scroll table,.full-standings-fit table{width:100%;max-width:100%;min-width:0!important;table-layout:fixed}
+    .full-standings-fit th,.full-standings-fit td{box-sizing:border-box}
+    @media(min-width:701px){
+      .standings-scroll table,.full-standings-fit table{font-size:14px}
+      .standings-scroll th,.standings-scroll td,.full-standings-fit th,.full-standings-fit td{padding:10px 8px}
+      .full-standings-fit th:nth-child(2),.full-standings-fit td:nth-child(2){width:32%;text-align:left}
+    }
+    @media(max-width:700px){
+      #standings .card{padding:10px 6px}
+      .full-standings-fit table{font-size:9px}
+      .full-standings-fit th,.full-standings-fit td{padding:7px 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+      .full-standings-fit th:nth-child(1),.full-standings-fit td:nth-child(1){width:6%}
+      .full-standings-fit th:nth-child(2),.full-standings-fit td:nth-child(2){width:29%;text-align:left}
+      .full-standings-fit th:nth-child(n+3),.full-standings-fit td:nth-child(n+3){width:8.125%}
+      .full-standings-fit .mini-team-logo{display:none}
+    }
+    @media(max-width:390px){
+      .full-standings-fit table{font-size:8px}
+      .full-standings-fit th,.full-standings-fit td{padding:6px 0}
+    }
+
+  
+    .potm-recommendation-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+    .potm-recommendation-row:last-child{border-bottom:0}
+    .potm-recommendation-main{min-width:0}
+    .potm-recommendation-main strong{display:block}
+    .potm-recommendation-main small{display:block;margin-top:3px}
+    .potm-recommendation-actions{flex:0 0 auto}
+    @media(max-width:600px){.potm-recommendation-row{align-items:flex-start;flex-direction:column}.potm-recommendation-actions,.potm-recommendation-actions .btn{width:100%}}
+
+    /* v1.2: compact match awards, cleaner admin roster and social icon */
+    .compact-potm{display:block;max-width:100%;font-size:11px;line-height:1.35;color:#9a6a00;background:#fff5cc;border:1px solid #efd37c;border-radius:7px;padding:3px 6px;margin:4px auto 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .match-number{display:block;font-size:10px;font-weight:800;color:#2563eb;margin-bottom:3px}
+    .registered-picker{display:flex;align-items:end;gap:10px;flex-wrap:wrap;background:rgba(49,118,217,.07);border:1px solid var(--border);padding:12px;border-radius:12px;margin-bottom:12px}
+    .registered-picker label{flex:1;min-width:220px}.registered-picker small{flex-basis:100%;color:var(--muted)}
+    .team-name-link{cursor:pointer;color:#2373d5;text-decoration:underline;text-decoration-color:transparent}.team-name-link:hover{text-decoration-color:currentColor}
+    .instagram-follow{display:flex;justify-content:center;align-items:center;gap:12px;margin:20px auto 0;font-weight:700;color:var(--text)}
+    .instagram-follow a{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:14px;background:linear-gradient(35deg,#ffba32,#e1306c,#833ab4);color:white;transition:transform .15s}
+    .instagram-follow a:hover{transform:translateY(-2px)}
+    #nextFixture{touch-action:pan-y}
+    @media(max-width:600px){.compact-potm{font-size:10px}.registered-picker label{min-width:100%}}
+  
+/* v1.4 visual refresh: navy masthead, light content surfaces, clear interactive links */
+body{background:#edf2f8!important;color:#172b45!important}
+.app{background:transparent}
+header,.site-header,.primary-nav{background:#081b34!important;color:#fff!important}
+main section .card,.competition-detail-panel,.competition-item,.match,.quick-link{background:#fff!important;color:#172b45!important;border:1px solid #dce5f0!important;box-shadow:0 4px 18px rgba(12,39,72,.055);border-radius:13px}
+main section .card h2,main section .card h3,main section .card h4{color:#0b294d}
+.competition-item:hover,.competition-item.active{background:#eaf3ff!important;box-shadow:inset 4px 0 #2774ca!important}
+.competition-group-title,.context-page-title{color:#153a67!important}
+.player-name-link{border:0;background:transparent;color:#1764b4;font:inherit;font-weight:700;padding:2px 3px;cursor:pointer;text-decoration:underline;text-decoration-color:#9cc5ef;text-underline-offset:3px}
+.player-name-link:hover,.player-name-link:focus-visible{color:#0b3b77;background:#e9f3ff;border-radius:4px}
+.fixture-details{background:#f4f8fd;border-top:2px solid #cbdff4;border-radius:0 0 12px 12px}
+.competition-detail-content{margin-top:16px;scroll-margin-top:30px}
+.competition-detail-top{padding:22px 24px;background:linear-gradient(115deg,#09294e,#1b5a98);color:#fff;border-radius:15px 15px 0 0}
+.competition-detail-top h3{color:#fff;margin:0 0 8px;font-size:21px}.competition-detail-top p{margin:0 0 15px;color:#dbeaff}
+.competition-detail-stats{display:flex;flex-wrap:wrap;gap:9px}.competition-detail-stats span{padding:8px 13px;background:#ffffff20;border:1px solid #ffffff33;border-radius:9px}.competition-detail-stats strong{font-size:19px}
+.competition-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:16px;background:#e6eef8;border-radius:0 0 15px 15px}
+.competition-detail-panel{padding:16px;min-width:0}.competition-detail-panel h4{margin:0 0 12px;color:#0b294d}.competition-mini-table>div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #e1e9f3}
+.competition-fixture-mini{border-bottom:1px solid #e1e9f3;padding:8px 0}.competition-fixture-mini small{color:#61758f}.competition-fixture-mini div{margin-top:4px;font-size:12px}
+.competition-team-link{display:flex;align-items:center;gap:10px;width:100%;padding:9px 5px;background:none;border:0;border-bottom:1px solid #e1e9f3;text-align:left;color:#1764b4;font-weight:700;cursor:pointer}.competition-team-link .mini-team-logo{width:28px;height:28px;object-fit:contain}
+.competition-detail-panel>.btn{margin-top:14px}
+@media(max-width:850px){.competition-detail-grid{grid-template-columns:1fr}.competition-detail-top{padding:17px}.competition-detail-stats span{flex:1 1 40%}}
+
+/* v1.4 approved high-contrast light theme correction */
+:root{--bg:#f2f6fb;--card:#fff;--text:#142942;--muted:#52667f;--sky:#e9f2fd;--border:#cbd8e7;--navy:#09294e;--blue:#1764b4}
+body{background:#f2f6fb!important;color:#142942!important}
+main section .card,main section .match,main section .competition-item,main section .competition-detail-panel,main section .quick-link{background:#fff!important;color:#142942!important;border-color:#cbd8e7!important}
+main section .card h2,main section .card h3,main section .card h4,main section .match h4{color:#09294e!important}
+main section .muted,main section .fixture-details-hint,main section .team-scorers-empty,main section .quick-link span span{color:#52667f!important}
+main section table,main section td,main section th,main section .player-row,main section .scorer-row,main section .team-scorers{color:#142942!important}
+main section th{color:#405a78!important;background:#edf3fa}
+main section .fixture-details,main section .team-head,main section .squad,main section .team-sheet-box,main section .timeline,main section .live-scorers,main section .team-manager-player{background:#f4f8fd!important;color:#142942!important;border-color:#d0ddec!important}
+main section .badge{background:#e8f2ff!important;color:#124c8b!important}
+main section label{color:#344e6c!important}
+main section input,main section select,main section textarea{background:#fff!important;color:#142942!important;border:1px solid #a9bfd7!important}
+main section .quick-link strong,main section .quick-link .qicon{color:#0b3766!important}
+main section .btn{color:#fff!important}
+main section .btn.secondary{background:#245b91!important}
+main section .player-name-link,main section .competition-team-link,main section .text-link{color:#145dab!important}
+main section .fixture-clickable:hover{background:#eaf3ff!important}
+main section .live-panel,main section .competition-detail-top{color:#fff!important}
+main section .live-panel h2,main section .live-panel h3,main section .live-panel .live-score,main section .live-panel .live-team,main section .competition-detail-top h3{color:#fff!important}
+.instagram-follow{display:flex;flex-direction:column;gap:9px;justify-content:center;align-items:center;margin:22px auto 12px;padding:19px;background:#e8f0f9;border-radius:14px;color:#09294e!important;max-width:100%;font-size:19px}
+.instagram-follow a{display:inline-flex!important;align-items:center;justify-content:center;width:54px;height:54px;background:linear-gradient(35deg,#ffba32,#e1306c,#833ab4);color:#fff!important;border-radius:14px}
+#gallery .instagram-follow{margin-top:20px}
+@media(max-width:700px){.instagram-follow{margin:16px 0 12px;padding:16px}}
+
+
+/* v1.4 approved visual design — global contrast and homepage arrangement */
+:root{--text:#071b36;--muted:#405570;--navy:#06274e;--border:#b8cbe0;--bg:#f3f7fc}
+body,.app{background:#f3f7fc!important;color:#071b36!important}
+.app{max-width:1280px!important}
+header{padding:12px 22px!important;background:#061d3d!important}
+header .brand-copy h1,header .brand-copy p,header .header-actions button{color:#fff!important}
+.primary-nav{position:relative!important;top:auto!important;background:#061d3d!important;border:0!important;display:flex!important;justify-content:center!important}
+.primary-nav button{color:#fff!important;font-weight:800!important;opacity:1!important}
+.primary-nav button.active{background:#c90024!important;color:#fff!important;border-radius:8px!important;border:0!important}
+.competition-context-wrap{background:#fff!important;margin:0!important;padding:8px 18px!important}
+.hero{display:none!important}
+.visual-banner{position:relative;display:flex;align-items:center;justify-content:center;gap:32px;min-height:190px;overflow:hidden;padding:22px;background:linear-gradient(180deg,#8fc9f5 0%,#dff0ff 75%,#f5f9ff 100%);border-bottom:3px solid #cadbec}
+.visual-banner:before,.visual-banner:after{content:"";position:absolute;bottom:-8px;width:55%;height:115px;background:#d5e6f4;clip-path:polygon(0 100%,20% 45%,30% 65%,49% 0,68% 65%,79% 30%,100% 100%)}
+.visual-banner:before{left:-8%;background:#bdd5e9}.visual-banner:after{right:-12%;background:#a8c9e3;opacity:.7}
+.visual-banner img,.visual-banner .banner-title{position:relative;z-index:1}
+.visual-banner img{width:148px;height:148px;object-fit:contain;filter:drop-shadow(0 3px 5px #3456)}
+.banner-title{display:flex;flex-direction:column;color:#06254a;font-weight:1000;line-height:1.05;letter-spacing:.02em;text-shadow:0 1px #fff}
+.banner-title strong,.banner-title b{font-size:clamp(25px,4.4vw,58px)}.banner-title b{color:#b50024}.banner-title span{margin-top:12px;font-size:clamp(10px,1.2vw,16px);letter-spacing:.3em}
+.home-competition-shortcuts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0 20px;margin:0 auto 14px}
+.home-competition-shortcuts button{border:1px solid #b9cbe0;background:#fff;color:#081d3b;padding:15px 6px;font-weight:900;font-size:15px;cursor:pointer;min-height:60px}
+.home-competition-shortcuts button:hover{background:#e9f2ff}
+main{padding:8px 22px 90px!important}
+#home .home-no-live{display:none!important}
+#home .home-dashboard{display:grid!important;grid-template-columns:1fr 1.15fr!important;gap:18px!important}
+#home .home-dashboard>.card{min-width:0;min-height:210px!important;border:1px solid #b8cbe0!important;background:#fff!important;color:#071b36!important;padding:0 0 12px!important;overflow:hidden;border-radius:12px!important;box-shadow:0 3px 12px #173f6b1c!important}
+#home .home-dashboard>.card:nth-child(1){order:1}
+#home .home-dashboard>.card:nth-child(4){order:3}
+#home .home-dashboard>.card:nth-child(2){order:2}
+#home .home-dashboard>.card:nth-child(3){order:4}
+#home .home-card-title{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;background:#06274e!important;color:#fff!important;margin:0 0 10px!important;padding:10px 16px!important;min-height:43px}
+#home .home-card-title h3,#home .home-card-title h3 *{color:#fff!important;font-size:19px!important;font-weight:900!important;margin:0!important}
+#home .home-card-title .text-link{color:#fff!important;font-size:13px!important;font-weight:800!important}
+#home .home-dashboard>.card>:not(.home-card-title){margin-left:12px;margin-right:12px}
+#home .home-dashboard table th{background:#e9f1fa!important;color:#102d50!important;font-weight:900!important}
+#home .home-dashboard table td,#home .home-dashboard table td *,#home .home-dashboard .scorer-row,#home .home-dashboard .scorer-row *{color:#071b36!important}
+#home .home-dashboard .player-name-link{color:#004cb3!important;text-decoration:underline!important}
+#home .home-dashboard .score,#home .home-dashboard .goal-total{color:#0b2a53!important}
+#home .home-dashboard .muted{color:#405570!important}
+#home .home-gallery-preview{margin-top:20px!important;padding:0 0 12px!important;overflow:hidden;background:#fff!important;border:1px solid #b8cbe0!important}
+#home .home-gallery-thumbnails{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 15px}
+#home .home-gallery-thumbnails img{width:100%;height:145px;object-fit:contain;border-radius:10px;background:#eaf0f8;border:1px solid #c9d7e7}
+#home .instagram-follow{margin:20px 0 12px!important;background:#e7f0fa!important;min-height:118px;color:#061d3d!important}
+#home .instagram-follow strong{font-size:23px!important;color:#061d3d!important}
+main section:not(.live-panel) .card:not(.live-panel),main section .fixture-details,main section .competition-item,main section .competition-detail-panel{color:#071b36!important}
+main section .muted,main section small,main section p{color:#405570}
+main section .live-panel p,main section .competition-detail-top p{color:#e6f2ff!important}
+main section .btn.secondary{color:#fff!important}
+main section .text-link,main section .player-name-link,main section .competition-team-link{color:#0056ae!important}
+main section .home-card-title .text-link{color:#fff!important}
+footer{background:#061d3d!important;color:#fff!important}
+@media(max-width:700px){.visual-banner{gap:12px;min-height:120px;padding:12px}.visual-banner img{width:75px;height:75px}.banner-title strong,.banner-title b{font-size:clamp(16px,5vw,28px)}.banner-title span{font-size:8px;letter-spacing:.1em}.home-competition-shortcuts{display:flex;overflow-x:auto;padding:0 8px}.home-competition-shortcuts button{flex:0 0 135px;font-size:12px;min-height:54px}#home .home-dashboard{grid-template-columns:1fr!important}#home .home-gallery-thumbnails{grid-template-columns:repeat(2,1fr)}#home .home-gallery-thumbnails img{height:110px}main{padding:8px 10px 92px!important}.primary-nav{position:fixed!important;bottom:0!important;z-index:70!important}}
+
+
+/* v1.4 accessible light surfaces and colorful accents */
+:root{--bg:#f1f5f9;--card:#fff;--text:#111827;--muted:#475569;--navy:#0b1f3a;--blue:#1d4ed8;--lime:#166534;--border:#cbd5e1;color-scheme:light}
+body,.app{color:#111827!important;background:#f1f5f9!important}
+.card,.modal,.match,.fixture-details,.team-head,.squad,.team-sheet-box,.timeline,.live-scorers,.team-manager-player,.award-card,.profile-stat,.competition-format,.competition-switch-option,.more-menu button,.setting-toggle,.jersey-wrap{background:#fff!important;color:#111827!important;border-color:#cbd5e1!important}
+.card h2,.card h3,.card h4,.modal h2,.modal h3,.modal h4,.award-name,.profile-stat strong,.match-stat-value,.match-stat-team,.competition-format strong,#topScorers .player-row strong,.score,.result-score,.goal-total,.kpi strong,.live-lineup-team-head h4{color:#111827!important}
+.muted,small,.award-meta,.award-title,.profile-stat span,.match-stat-label,.more-menu small,.competition-switch-option small{color:#475569!important}
+input,select,textarea,option{background:#fff!important;color:#111827!important;border-color:#94a3b8!important}label{color:#334155!important}::placeholder{color:#64748b!important;opacity:1}
+.btn{background:#1d4ed8!important;color:white!important}.btn.secondary{background:#334155!important}.btn.success{background:#166534!important}.btn.danger{background:#b91c1c!important}.btn.warning{background:#92400e!important}
+.badge,.status-chip{background:#e0e7ff!important;color:#312e81!important}.status-chip.current,.status-chip.completed{background:#dcfce7!important;color:#14532d!important}
+.competition-group-title{background:#dbeafe!important;color:#1e3a8a!important}.competition-switch-option.selected{background:#dcfce7!important;color:#14532d!important}
+#home .home-dashboard>.card:nth-child(1) .home-card-title{background:#1d4ed8!important}#home .home-dashboard>.card:nth-child(2) .home-card-title{background:#166534!important}#home .home-dashboard>.card:nth-child(3) .home-card-title{background:#6d28d9!important}#home .home-dashboard>.card:nth-child(4) .home-card-title{background:#be123c!important}
+#home .home-card-title h3,#home .home-card-title h3 *,#home .home-card-title .text-link{color:#fff!important}
+#home .live-panel{background:#0b1f3a!important;color:white!important}#home .live-panel .live-score,#home .live-panel .live-team,#home .live-panel .match-clock{color:white!important}#home .live-panel .live-scorers,#home .live-panel .timeline{color:#111827!important}
+.competition-detail-top,.competition-detail-top h3,.competition-detail-top p,.competition-detail-top strong{color:white!important}.competition-detail-top{background:#166534!important}
+#homeCompetitionTitle{cursor:pointer;text-decoration:underline}#home .home-no-live{display:block!important;background:#e0f2fe!important;color:#0b1f3a!important}#home .home-no-live h2{color:#0b1f3a!important}
+.home-competition-shortcuts button{background:#e0e7ff;color:#312e81;border-radius:10px}.home-competition-shortcuts{gap:8px}.visual-banner{min-height:130px}.visual-banner img{width:100px;height:100px}
+.rank1 td:first-child,.rank2 td:first-child,.rank3 td:first-child{color:#111827!important}.rank1{background:#fef3c7!important}
+button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:3px} .competition-item{cursor:pointer} .competition-item:hover{background:#dbeafe!important}
+.instagram-follow a{background:#a21caf!important;color:white!important}.instagram-follow svg{display:block!important;stroke:currentColor}
+@media(min-width:701px){.primary-nav{position:sticky!important;top:0!important;z-index:70!important}}@media(max-width:700px){.primary-nav{left:0!important;right:0!important;overflow-x:auto!important;justify-content:flex-start!important}.primary-nav button{flex-shrink:0}.visual-banner{min-height:100px}.visual-banner img{width:65px;height:65px}}
+
+/* v1.4: catalog-only competition navigation and fixed mobile tabs */
+#competitionOverviewCard,#competitionDetailContent,#backCompetitionCatalog{display:none!important}
+#competitionSwitcherBtn{cursor:default;opacity:1;color:#fff!important;background:#0b1f3a!important}
+#competitionSwitcherBtn strong,#competitionSwitcherBtn .context-label{color:#fff!important}
+@media(max-width:700px){
+#tabs.primary-nav{position:fixed!important;inset:auto 0 0 0!important;width:100%!important;max-width:none!important;box-sizing:border-box;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:0!important;overflow:visible!important;justify-content:stretch!important;margin:0!important;padding:4px 2px calc(4px + env(safe-area-inset-bottom,0px))!important;border-radius:0!important;z-index:100!important;}
+#tabs.primary-nav button{min-width:0!important;width:100%;white-space:nowrap;flex-direction:column;gap:2px!important;padding:6px 0!important;font-size:17px!important;min-height:48px;}
+#tabs.primary-nav button span{font-size:clamp(9px,2.7vw,12px)!important;letter-spacing:0!important;}
+main{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;}
+}
+
+/* v1.4: standings directly above results on desktop and mobile */
+#home .home-dashboard>.home-standings{grid-column:1 / -1}
+#home .home-dashboard>.card:nth-child(4){grid-column:1 / -1}
+#home .home-dashboard>.card:nth-child(1){grid-column:1 / -1}
+#home .home-dashboard>.card:nth-child(3){grid-column:1 / -1}
+
+/* v1.4: readable player rows in normal and interactive states */
+.profile-clickable:hover,.profile-clickable:active,.profile-clickable:focus-visible{background:#fef3c7!important;color:#111827!important;transform:none}
+#topScorers .player-row,#topScorersFull .scorer-row,#top-scorers .leader-row{background:#fff!important;color:#111827!important}
+#topScorers .player-row:is(:hover,:active,:focus-visible),#topScorersFull .scorer-row:is(:hover,:active,:focus-visible),#top-scorers .leader-row:is(:hover,:active,:focus-visible){background:#fef3c7!important;color:#111827!important}
+#topScorers .player-row span,#topScorers .player-row strong,#topScorersFull .scorer-row strong,#top-scorers .leader-row strong,#top-scorers .leader-row span{color:#111827!important}
+#topScorers .player-row .muted,#topScorersFull .scorer-row .muted,#top-scorers .leader-row .muted,#top-scorers .goal-total small{color:#475569!important}
+#top-scorers .goal-number{color:#1e40af!important;text-shadow:none!important}
+.profile-clickable:focus-visible{outline:2px solid #1e40af;outline-offset:2px}
+
+/* v1.4: fit tables within card content and reflow fixture metadata */
+#home .home-dashboard .standings-scroll{width:auto;max-width:calc(100% - 24px);min-width:0}
+#home .home-standings table,#standings .full-standings-fit table{width:100%;min-width:0!important;table-layout:fixed}
+#home .home-standings th,#home .home-standings td,#standings .full-standings-fit th,#standings .full-standings-fit td{box-sizing:border-box;min-width:0!important}
+#fixtureList .match{grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);padding:12px;gap:8px;margin-bottom:8px}
+#fixtureList .fixture-team{min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px;overflow-wrap:anywhere}
+#fixtureList .fixture-team .mini-team-logo{margin:0;width:32px;height:32px}
+#fixtureList .fixture-meta{grid-column:1/-1;text-align:center;line-height:1.5;overflow-wrap:anywhere}
+#fixtureList .fixture-match-label{grid-column:1/-1;text-align:center;font-weight:700}
+#fixtureList .score{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+#fixtureList .fixture-details-hint{grid-column:1/-1;text-align:center;margin:0}
+@media(max-width:700px){
+#home .home-standings th,#home .home-standings td,#standings .full-standings-fit th,#standings .full-standings-fit td{font-size:clamp(10px,2.9vw,13px);padding:7px 1px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+#home .home-standings th:nth-child(1),#home .home-standings td:nth-child(1),#standings .full-standings-fit th:nth-child(1),#standings .full-standings-fit td:nth-child(1){width:6%}
+#home .home-standings th:nth-child(2),#home .home-standings td:nth-child(2){width:34%;overflow-wrap:anywhere}
+#home .home-standings th:nth-child(n+3),#home .home-standings td:nth-child(n+3){width:10%}
+#standings .full-standings-fit th:nth-child(2),#standings .full-standings-fit td:nth-child(2){width:26%;overflow-wrap:anywhere}
+#standings .full-standings-fit th:nth-child(n+3),#standings .full-standings-fit td:nth-child(n+3){width:8.5%}
+#fixtureList .match{grid-template-columns:minmax(0,1fr) minmax(56px,auto) minmax(0,1fr);padding:10px 6px;gap:7px}
+#fixtureList .fixture-team strong{font-size:14px;line-height:1.25}
+#fixtureList .score .badge{font-size:10px;padding:3px 5px;white-space:normal}
+#fixtureList .fixture-meta{font-size:12px}
+#home .home-dashboard>.home-standings{min-height:0!important}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="header-row">
+      <div class="brand">
+        <img src="league-logo.png" class="league-logo" alt="Intra Squad Sunday League logo">
+        <div class="brand-copy"><h1>Intra Squad Sunday League</h1><p>Football • Friendship • Community</p><div id="adminStatus" class="admin-status">Connecting to live data…</div></div>
+      </div>
+      <div class="header-actions"><button id="installAppBtn" class="install-btn show" type="button">⬇ Install App</button><button id="authBtn" class="login-btn" type="button">👤 Admin</button></div>
+    </div>
+  </header>
+
+  <div class="competition-context-wrap">
+    <button id="competitionSwitcherBtn" class="competition-context" type="button" disabled>
+      <span class="context-label">Viewing:</span> <strong id="competitionContextName">Season 1 • League</strong> 
+    </button>
+  </div>
+
+  <div class="hero">
+    <div class="kpis">
+      <div class="kpi"><strong id="kpiMatches">0</strong><span>Matches played</span></div>
+      <div class="kpi"><strong id="kpiGoals">0</strong><span>Total goals</span></div>
+      <div class="kpi"><strong id="kpiLeader">—</strong><span>League leader</span></div>
+    </div>
+  </div>
+
+  <nav id="tabs" class="primary-nav">
+    <button data-tab="home" class="active">⌂ <span>Home</span></button>
+    <button data-tab="competitions">🏆 <span>Competitions</span></button>
+    <button data-tab="fixtures">▣ <span>Fixtures</span></button>
+    <button data-tab="teams">♟ <span>Teams</span></button>
+    <button data-tab="more">••• <span>More</span></button>
+    <button data-tab="admin" id="adminTab" class="admin-hidden">Admin</button>
+  </nav>
+
+  <div class="visual-banner" aria-label="Intra Squad Sunday League banner"><div class="banner-mountains"></div><img src="league-logo.png" alt="League crest"><div class="banner-title"><strong>INTRA SQUAD</strong><b>SUNDAY LEAGUE</b><span>Football • Friendship • Community</span></div></div>
+  <main><p style="text-align:center"><a href="stream.html">🔴 Live TV — test studio</a></p>
+    <section id="home" class="active">
+      <div id="liveMatchPanel" class="card live-panel">
+        <div class="live-head"><span id="liveStatusBadge" class="live-badge"><span class="live-dot"></span><span id="liveStatusLabel">LIVE</span></span><span id="liveMatchWeek" class="muted"></span></div>
+        <div class="live-scoreboard">
+          <div class="live-team" id="liveHomeName">Home</div>
+          <div class="live-score" id="liveScore">0–0</div>
+          <div class="live-team" id="liveAwayName">Away</div>
+        </div>
+        <div id="liveClock" class="match-clock">00:00</div>
+        <div class="live-match-tabs" role="tablist" aria-label="Live match details">
+          <button class="live-match-tab active" type="button" data-live-match-tab="overview">Overview</button>
+          <button class="live-match-tab" type="button" data-live-match-tab="lineups">Lineups</button>
+          <button class="live-match-tab" type="button" data-live-match-tab="statistics">Statistics</button>
+          <button class="live-match-tab" type="button" data-live-match-tab="gallery">Gallery</button>
+        </div>
+        <div id="liveMatchOverview" class="live-match-tab-panel active">
+          <div class="live-scorers">
+            <h3>Goal scorers</h3>
+            <div id="liveGoalScorers" class="muted">No goals yet.</div>
+          </div>
+          <div class="timeline"><h3>Live timeline</h3><div id="liveTimeline"></div></div>
+        </div>
+        <div id="liveMatchLineups" class="live-match-tab-panel">
+          <div id="liveLineupsContent" class="muted">Lineups will appear here after the admin saves the team sheet.</div>
+        </div>
+        <div id="liveMatchStatistics" class="live-match-tab-panel">
+          <div id="liveStatisticsContent" class="muted">Match statistics will appear when the game starts.</div>
+        </div>
+        <div id="liveMatchGallery" class="live-match-tab-panel">
+          <div id="liveGalleryContent" class="muted">Match photos and videos will appear here.</div>
+        </div>
+      </div>
+      <div id="homeNoLive" class="home-no-live">
+        <h2 id="homeCompetitionTitle" tabindex="0" role="link">Intra Squad Sunday League — Season 1 • League</h2>
+        <p id="homeCompetitionMeta">Live scores, fixtures, standings, team sheets and player statistics.</p>
+      </div>
+      <div class="home-dashboard">
+        <div class="card">
+          <div class="home-card-title"><h3><span class="home-card-icon"><svg class="neutral-calendar" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z"/></svg></span> Upcoming Fixtures</h3></div>
+          <div id="nextFixture" class="upcoming-fixtures">Upcoming fixtures loading…</div>
+        </div>
+        <div class="card home-standings">
+          <div class="home-card-title"><h3><span class="home-card-icon">📊</span> Standings</h3><button class="text-link" type="button" data-open-tab="standings">Full Table</button></div>
+          <div class="standings-scroll"><table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody id="homeStandingsBody"></tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="home-card-title"><h3><span class="home-card-icon">🏆</span> Top Scorers</h3></div>
+          <div id="topScorers"></div>
+        </div>
+        <div class="card">
+          <div class="home-card-title"><h3><span class="home-card-icon">⚽</span> Latest Results</h3></div>
+          <div id="latestResult" class="muted">No completed matches yet.</div>
+        </div>
+      </div>
+      <div class="home-gallery-preview card"><div class="home-card-title"><h3>▧ Gallery</h3><button class="text-link" type="button" data-open-tab="gallery">View Gallery →</button></div><div class="home-gallery-thumbnails"><img src="Momo Strikers Jersey.png" alt="MoMo Strikers jersey"><img src="Jhyap Warriors Jersey.png" alt="Jhyap Warriors jersey"><img src="No Stamina Hustlers Jersey.png" alt="No Stamina Hustlers jersey"><img src="league-logo.png" alt="League crest"></div></div>
+      <div class="instagram-follow"><strong>Follow Us</strong><a href="https://www.instagram.com/hamro_sundayleague/" target="_blank" rel="noopener noreferrer" aria-label="Visit our Instagram profile" title="Instagram"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg></a></div>
+    </section>
+
+    <section id="competitions">
+      <div class="section-heading"><div><h2>Competitions</h2><div class="muted">Seasons, league competitions and standalone tournaments.</div></div></div>
+      <div id="competitionsCatalog" class="competition-catalog"></div>
+      <button type="button" class="btn secondary" id="backCompetitionCatalog" hidden>← All competitions</button><div id="competitionOverviewCard" class="card competition-overview-card"></div><div id="competitionDetailContent" class="competition-detail-content"></div>
+    </section>
+
+    <section id="fixtures">
+      <div class="context-page-title"><span id="fixturesCompetitionName"></span></div><div class="card">
+        <h2>Fixtures</h2>
+        <div id="fixtureList"></div>
+      </div>
+    </section>
+
+    <section id="standings">
+      <div class="context-page-title"><span id="standingsCompetitionName"></span></div><div class="card">
+        <h2>Standings</h2>
+        <div id="liveTableNotice" class="live-table-notice" style="display:none"></div>
+        <div class="full-standings-fit">
+          <table>
+            <thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th></tr></thead>
+            <tbody id="standingsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="teams">
+      <div class="context-page-title"><span id="teamsCompetitionName"></span></div><div id="teamCards" class="grid"></div>
+    </section>
+
+    <section id="top-scorers">
+      <div class="context-page-title"><span id="statsCompetitionName"></span></div>
+      <div class="card">
+        <h2>Stats</h2>
+        <div class="stats-tabs" role="tablist">
+          <button class="stats-tab active" data-stats-panel="goals" type="button">Goals</button>
+          <button class="stats-tab" data-stats-panel="assists" type="button">Assists</button>
+          <button class="stats-tab" data-stats-panel="cards" type="button">Cards</button>
+          <button class="stats-tab" data-stats-panel="potm" type="button">POTM</button>
+          <button class="stats-tab" data-open-tab="awards" type="button">Awards</button>
+        </div>
+        <div class="stats-panel active" data-stats-content="goals"><div id="topScorersFull"></div></div>
+        <div class="stats-panel" data-stats-content="assists"><div id="assistsLeaders"></div></div>
+        <div class="stats-panel" data-stats-content="cards"><div id="cardsLeaders"></div></div>
+        <div class="stats-panel" data-stats-content="potm"><div id="potmLeaders"></div></div>
+      </div>
+    </section>
+<section id="awards">
+      <div class="card">
+        <h2>Season Awards</h2>
+        <div class="muted" style="margin-bottom:12px">Awards update automatically from recorded league events. Final winners can be confirmed when the season ends.</div>
+        <div id="awardGrid" class="award-grid"></div>
+      </div>
+    </section>
+
+
+    <section id="more">
+      <div class="card">
+        <h2>More</h2>
+        <div class="more-menu">
+          <button type="button" data-open-tab="standings"><span>📊</span><strong>Standings</strong><small>Full competition table</small></button>
+          <button type="button" data-open-tab="top-scorers"><span>📈</span><strong>Stats</strong><small>Goals, assists, cards & POTM</small></button>
+          <button type="button" data-open-tab="awards"><span>🏆</span><strong>Awards</strong><small>Competition leaders & fair play</small></button>
+          <button type="button" data-open-tab="gallery"><span>▣</span><strong>Gallery</strong><small>Photos and videos</small></button>
+          <button type="button" data-open-tab="future-events"><span>📅</span><strong>Future Events</strong><small>Upcoming dates</small></button>
+          <button type="button" id="moreAdminBtn"><span>⚙</span><strong>Admin</strong><small>Match and competition management</small></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="future-events">
+      <div class="card">
+        <h2 style="margin:0">📢 Future Events</h2>
+        <div class="muted" style="margin-top:4px">Upcoming league, cup and community dates.</div>
+        <div id="futureEventsList" class="future-events-list"></div>
+      </div>
+    </section>
+
+    <section id="gallery">
+      <div class="card">
+        <div class="gallery-toolbar">
+          <div><h2 style="margin:0">League Gallery</h2><div class="muted">View all league photos together or filter media by a specific match.</div></div>
+          <label>Match<select id="galleryMatchFilter"><option value="">All matches</option></select></label>
+        </div>
+        <div id="galleryContent"></div>
+        <div class="instagram-follow"><strong>Follow Us</strong><a href="https://www.instagram.com/hamro_sundayleague/" target="_blank" rel="noopener noreferrer" aria-label="Visit our Instagram profile" title="Instagram"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg></a></div>
+      </div>
+
+      <div id="galleryAdminPanel" class="card gallery-admin-panel admin-hidden">
+        <h2>Admin • Match Gallery</h2>
+        <div class="muted">Upload to the General League Gallery for league-wide photos, or choose a specific match to keep photos attached to that game. Videos continue to use links such as YouTube.</div>
+
+        <div class="gallery-upload-box" style="margin-top:12px">
+          <label>Gallery destination<select id="galleryUploadMatch"></select></label>
+          <h3 style="margin-bottom:0">Upload Photos from Device</h3>
+          <label>Choose photos<input id="galleryPhotoFiles" type="file" accept="image/*" multiple></label>
+          <label>Caption (optional)<input id="galleryPhotoCaption" placeholder="Example: Week 1 team photo"></label>
+          <button id="galleryPhotoUploadBtn" class="btn" type="button">Upload Photos</button>
+          <div id="galleryUploadProgress" class="gallery-upload-progress"></div>
+        </div>
+
+        <div class="admin-subsection">
+          <h3>Add Video / Photo Link</h3>
+          <div class="muted">Use this for YouTube videos or an existing public photo URL.</div>
+          <div class="row" style="margin-top:10px">
+            <label>Media type<select id="galleryLinkType"><option value="video">Video</option><option value="image">Photo</option></select></label>
+            <label>Caption<input id="galleryLinkCaption" placeholder="Optional caption"></label>
+          </div>
+          <label>Public media link<input id="galleryLinkUrl" type="url" placeholder="https://..."></label>
+          <button id="galleryAddLinkBtn" class="btn secondary" type="button" style="width:100%;margin-top:10px">Add Media Link</button>
+        </div>
+
+        <div class="admin-subsection">
+          <h3>Manage Media for Selected Game</h3>
+          <div class="muted">Only Admin sees the Remove Photo / Remove Video buttons.</div>
+          <div id="galleryAdminList" class="gallery-admin-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="admin">
+      <div class="card competition-admin-card">
+        <h2>Competition Management</h2>
+        <div class="muted">Choose the competition you are editing. Each competition has its own roster, fixtures, events, stats and gallery.</div>
+        <div class="row" style="margin-top:12px">
+          <label>Competition<select id="adminCompetitionSelect"></select></label>
+          <label>Status<select id="adminCompetitionStatus"><option value="upcoming">Upcoming</option><option value="current">Current</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
+        </div>
+        <div class="competition-admin-actions">
+          <button id="switchAdminCompetitionBtn" class="btn secondary" type="button">Open Competition</button>
+          <button id="saveCompetitionStatusBtn" class="btn secondary" type="button">Save Status</button>
+          <button id="setCurrentCompetitionBtn" class="btn success" type="button">Set as Current</button>
+          <button id="initializeCompetitionBtn" class="btn" type="button">Initialize Empty Competition</button>
+          <button id="deleteCompetitionBtn" class="btn danger" type="button">Delete Competition</button>
+        </div>
+        <div class="admin-subsection">
+          <h3>Create New Competition</h3>
+          <div class="muted">Create a future season or tournament without changing the website code. It starts empty so you can add players and fixtures here.</div>
+          <form id="createCompetitionForm" style="margin-top:10px">
+            <div class="row"><label>Name<input id="newCompetitionName" placeholder="Example: Tihar Cup 2026" required></label><label>Group<input id="newCompetitionGroup" placeholder="Example: Other Tournaments"></label></div>
+            <div class="row"><label>Format<select id="newCompetitionType"><option value="league">League</option><option value="league_final">League + Final</option><option value="super_cup">Super Cup</option><option value="special">Special / Other</option></select></label><label>Icon<input id="newCompetitionIcon" value="🏆" maxlength="4"></label></div>
+            <button class="btn secondary" type="submit">Create Competition</button>
+          </form>
+        </div>
+        <div id="competitionAdminStatus" class="backup-status">Season 1 League remains preserved as the legacy live-data document.</div>
+      </div>
+
+      <div class="card control-center">
+        <h2>League Control Center</h2>
+        <div class="muted">Start, pause, resume, score, manage events and end the selected match. Changes are visible publicly in real time.</div>
+        <label style="display:block;margin-top:12px">Control match<select id="controlMatch"></select></label>
+        <div class="control-status">
+          <div><strong id="controlMatchName">Select a match</strong><div id="controlStatusText" class="muted">Scheduled</div></div>
+          <div id="controlClock" class="match-clock" style="margin:0">00:00</div>
+        </div>
+        <div class="quick-score">
+          <div class="quick-team"><span id="controlHomeName">Home</span><button id="homeGoalBtn" class="btn" type="button">+ Record Home Goal</button></div>
+          <div class="live-score" id="controlScore">0–0</div>
+          <div class="quick-team"><span id="controlAwayName">Away</span><button id="awayGoalBtn" class="btn" type="button">+ Record Away Goal</button></div>
+        </div>
+        <div class="control-actions">
+          <button id="startMatchBtn" class="btn success" type="button">Start Match</button>
+          <button id="halfTimeBtn" class="btn warning" type="button">Half Time</button>
+          <button id="pauseMatchBtn" class="btn warning" type="button">Pause</button>
+          <button id="resumeMatchBtn" class="btn secondary" type="button">Resume</button>
+          <button id="endMatchBtn" class="btn danger" type="button">End Match</button>
+          <button id="resetCompletedMatchBtn" class="btn danger" type="button">Reset Completed Match</button>
+        </div>
+        <div id="potmRecommendationCard" class="admin-subsection" style="display:none">
+          <h3 style="margin:0 0 6px">⭐ POTM Recommendation</h3>
+          <div class="muted">Suggested from recorded match events. Admin makes the final selection.</div>
+          <div id="potmRecommendationList" style="margin-top:10px"></div>
+        </div>
+        <label class="setting-toggle"><input id="liveStandingsToggle" type="checkbox" checked> <span><strong>Update standings during live matches</strong><small>Public table includes the current live score and shows a LIVE TABLE notice.</small></span></label>
+
+        <div class="team-sheet-admin">
+          <h3>Team Sheet / Lineups</h3>
+          <div class="muted">Choose the players available for this match. The saved starting lineups stay attached to this fixture even if a player later transfers teams.</div>
+          <div class="team-sheet-grid">
+            <div class="team-sheet-box"><h4 id="homeLineupTitle">Home team</h4><div id="homeLineupChoices"></div><button id="selectAllHomeLineup" class="btn secondary" type="button" style="width:100%;margin-top:8px">Select All</button></div>
+            <div class="team-sheet-box"><h4 id="awayLineupTitle">Away team</h4><div id="awayLineupChoices"></div><button id="selectAllAwayLineup" class="btn secondary" type="button" style="width:100%;margin-top:8px">Select All</button></div>
+          </div>
+          <button id="saveLineupsBtn" class="btn" type="button" style="width:100%;margin-top:10px">Save Team Sheet</button>
+
+          <div class="admin-subsection">
+            <h4 style="margin:0 0 8px">Record Substitution</h4>
+            <div class="muted">Choose the team, player going off, and player coming on. The minute uses the live clock when left blank.</div>
+            <div class="row" style="margin-top:10px">
+              <label>Team<select id="subTeam"></select></label>
+              <label>Minute<input id="subMinute" type="number" min="0" max="120" placeholder="Auto"></label>
+            </div>
+            <div class="row">
+              <label>Player Out<select id="subPlayerOut"></select></label>
+              <label>Player In<select id="subPlayerIn"></select></label>
+            </div>
+            <button id="recordSubBtn" class="btn secondary" type="button" style="width:100%">Record Substitution</button>
+          </div>
+        </div>
+
+        <div class="admin-subsection">
+          <h3>Add match event</h3>
+          <form id="eventForm">
+            <label>Match<select id="eventMatch"></select></label>
+            <label>Player<select id="eventPlayer"></select></label>
+            <div class="row">
+              <label>Event<select id="eventType">
+                <option>Goal</option><option>Own Goal</option><option>Assist</option><option>Yellow Card</option><option>Red Card</option><option>Player of the Match</option>
+              </select></label>
+              <label>Minute<input id="eventMinute" type="number" min="0" max="120"></label>
+            </div>
+            <div id="ownGoalHelp" class="muted" style="display:none">For an own goal, choose the player who scored against their own team. The scorer will appear with a red OG label under the opposing team.</div>
+            <button class="btn" type="submit">Add event</button>
+          </form>
+        </div>
+
+        <div class="admin-subsection">
+          <div class="event-manager-head">
+            <div><h3>Manage match events</h3><div class="muted">Choose a match, then remove any incorrect goal, own goal, assist, card or Player of the Match entry.</div></div>
+          </div>
+          <div class="row">
+            <label>Match<select id="manageEventMatch"></select></label>
+            <label>Recorded event<select id="manageEventEntry"></select></label>
+          </div>
+          <div id="manageEventDetails" class="muted" style="padding:12px 0">Select an event to view its details.</div>
+          <div id="editEventPanel" class="event-edit-panel" style="display:none">
+            <h4 style="margin:0 0 10px">Edit selected event</h4>
+            <div class="row">
+              <label>Player<select id="editEventPlayer"></select></label>
+              <label>Event<select id="editEventType">
+                <option>Goal</option><option>Own Goal</option><option>Assist</option><option>Yellow Card</option><option>Red Card</option><option>Player of the Match</option>
+              </select></label>
+            </div>
+            <label>Minute<input id="editEventMinute" type="number" min="0" max="120"></label>
+            <button id="saveEventChangesBtn" class="btn secondary" type="button" style="width:100%;margin-top:10px">Save event changes</button>
+          </div>
+          <button id="removeSelectedEventBtn" class="btn danger" type="button" style="width:100%;margin-top:10px" disabled>Remove selected event</button>
+          <div id="manageEventList" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <div class="grid cards-2" style="margin-top:12px">
+        <div class="card">
+          <h3>Update result</h3>
+          <div class="muted">Edit any scheduled, live, or completed match without resetting league data.</div>
+          <form id="resultForm" style="margin-top:10px">
+            <label>Match<select id="resultMatch"></select></label>
+            <div class="row">
+              <label>Home score<input id="homeScore" type="number" min="0" required></label>
+              <label>Away score<input id="awayScore" type="number" min="0" required></label>
+            </div>
+            <button class="btn" type="submit">Save result</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Backup & Restore</h3>
+          <div class="muted">Download an admin backup before major changes. It includes teams, players, fixtures, scores, events, lineups, settings, and Gallery media records/links.</div>
+          <div class="backup-actions">
+            <button id="downloadLeagueBackupBtn" class="btn secondary" type="button">Download League Backup</button>
+            <label class="backup-file-label">Choose Backup File
+              <input id="restoreLeagueBackupFile" type="file" accept=".json,application/json">
+            </label>
+          </div>
+          <button id="restoreLeagueBackupBtn" class="btn danger" type="button" style="width:100%;margin-top:10px">Restore Selected Backup</button>
+          <div id="backupStatus" class="backup-status">No backup action yet.</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h3>Team Management</h3>
+        <div class="muted">Add, remove, transfer players, or change the team captain. Historical match events remain unchanged.</div>
+        <form id="teamManagementForm" style="margin-top:12px">
+          <div class="row">
+            <label>Team<select id="managePlayerTeam"></select></label>
+            <label>Action<select id="managePlayerAction">
+              <option value="add">Add player</option>
+              <option value="edit">Edit player</option>
+              <option value="remove">Remove from team</option>
+              <option value="transfer">Transfer to another team</option>
+              <option value="captain">Change captain</option>
+            </select></label>
+          </div>
+          <div id="existingPlayerFields" class="row" style="display:none">
+            <label>Player<select id="managePlayerSelect"></select></label>
+            <label id="transferTeamLabel" style="display:none">Transfer to<select id="transferPlayerTeam"></select></label>
+          </div>
+          <div id="addPlayerFields">
+            <div class="registered-picker"><label>Already registered in another competition?<select id="registeredPlayerSelect"><option value="">Choose registered player (optional)</option></select></label><button type="button" id="refreshRegisteredPlayers" class="btn secondary">↻ Load registered players</button><small>Pick a player to fill their details, then Add Player. Existing competition records stay unchanged.</small></div>
+            <div class="row">
+              <label>Player name<input id="manageNewPlayerName" placeholder="Enter player name"></label>
+              <label>Jersey number (optional)<input id="manageNewPlayerNumber" type="number" min="1" max="99" placeholder="Leave blank"></label>
+            </div>
+            <label>Position (optional)<input id="manageNewPlayerPosition" placeholder="Leave blank"></label>
+          </div>
+          <div id="editPlayerFields" style="display:none">
+            <div class="row">
+              <label>Player name<input id="manageEditPlayerName" placeholder="Player name"></label>
+              <label>Jersey number (optional)<input id="manageEditPlayerNumber" type="number" min="1" max="99" placeholder="Leave blank"></label>
+            </div>
+            <label>Position (optional)<input id="manageEditPlayerPosition" placeholder="Leave blank"></label>
+          </div>
+          <button id="applyPlayerManagementBtn" class="btn secondary" type="submit">Add player</button>
+        </form>
+        <div id="managePlayerSummary" class="muted" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h3>Fixture Management</h3>
+        <div class="muted">Create fixtures for the selected competition. For a League + Final competition, use “1st Place” and “2nd Place” for the Final.</div>
+        <form id="fixtureManagementForm" style="margin-top:12px">
+          <div class="row">
+            <label>Edit fixture<select id="fixtureManageSelect"><option value="NEW">+ New fixture</option></select></label>
+            <label>Original Week / Round<input id="fixtureManageWeek" type="number" min="1" value="1"></label>
+          </div>
+          <div class="row">
+            <label>Home team<select id="fixtureManageHome"></select></label>
+            <label>Away team<select id="fixtureManageAway"></select></label>
+          </div>
+          <div class="row">
+            <label>Date<input id="fixtureManageDate" type="date"></label>
+            <label>Time<input id="fixtureManageTime" type="time"></label>
+          </div>
+          <label>Venue<input id="fixtureManageVenue" value="De Anza High School"></label>
+          <div class="competition-admin-actions"><button class="btn" type="submit">Save Fixture</button><button id="deleteManagedFixtureBtn" class="btn danger" type="button">Delete Selected Fixture</button></div>
+        </form>
+      </div>
+
+      <div id="notice" class="notice" style="margin-top:12px">Saved.</div>
+    </section>
+  </main>
+
+  <footer>© 2026 Intra Squad Sunday League • Passion. Community. Football. • v1.5</footer>
+</div>
+
+
+<div id="competitionSwitcherModal" class="modal-backdrop competition-switcher-modal" role="dialog" aria-modal="true" aria-labelledby="competitionSwitcherTitle">
+  <div class="modal competition-switcher-sheet">
+    <div class="modal-head"><h2 id="competitionSwitcherTitle">Switch Competition</h2><button id="closeCompetitionSwitcher" class="icon-btn" type="button" aria-label="Close">×</button></div>
+    <div id="competitionSwitcherList" class="competition-switch-list"></div>
+  </div>
+</div>
+
+<div id="playerProfileModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="playerProfileTitle">
+  <div class="modal" style="width:min(520px,100%)">
+    <div class="modal-head"><h2 id="playerProfileTitle">Player Profile</h2><button id="closePlayerProfile" class="icon-btn" type="button" aria-label="Close">×</button></div>
+    <div id="playerProfileContent"></div>
+  </div>
+</div>
+
+<div id="loginModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="modal">
+    <div class="modal-head"><h2 id="loginTitle">Admin Login</h2><button id="closeLogin" class="icon-btn" type="button" aria-label="Close">×</button></div>
+    <form id="loginForm">
+      <label>Email<input id="adminUsername" type="email" autocomplete="username" placeholder="admin@intrasquadleague.com" required></label>
+      <label>Password<input id="adminPassword" type="password" autocomplete="current-password" required></label>
+      <div id="loginError" class="error">Unable to sign in.</div>
+      <button class="btn" type="submit">Log In</button>
+    </form>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script>
+  window.ISSL_APP_VERSION = "1.5";
+  // Keep installed PWAs/phones and desktop browsers on the same deployed release.
+  (async()=>{
+    try{
+      const r=await fetch(`version.json?t=${Date.now()}`,{cache:"no-store"});
+      if(r.ok){
+        const remote=await r.json();
+        const previous=localStorage.getItem("issl-app-version");
+        if(remote.version && remote.version!==window.ISSL_APP_VERSION){
+          // Reload at most once for a given remote version. This prevents a
+          // partial GitHub Pages deployment from causing a visible refresh loop.
+          const reloadKey="issl-reload-attempted";
+          if(sessionStorage.getItem(reloadKey)!==remote.version){
+            sessionStorage.setItem(reloadKey,remote.version);
+            if("serviceWorker" in navigator){
+              const regs=await navigator.serviceWorker.getRegistrations();
+              await Promise.all(regs.map(reg=>reg.unregister()));
+            }
+            if("caches" in window){
+              const keys=await caches.keys();
+              await Promise.all(keys.map(k=>caches.delete(k)));
+            }
+            location.replace(`${location.pathname}?v=${encodeURIComponent(remote.version)}&t=${Date.now()}`);
+            return;
+          }
+          console.warn("App files are temporarily out of sync; continuing without another reload.");
+        } else {
+          sessionStorage.removeItem("issl-reload-attempted");
+        }
+        if(previous!==window.ISSL_APP_VERSION) localStorage.setItem("issl-app-version",window.ISSL_APP_VERSION);
+      }
+    }catch(e){ console.warn("Version check unavailable",e); }
+  })();
+</script>
+<script src="app.js?v=1.5-test"></script>
+
+</body>
+</html>
