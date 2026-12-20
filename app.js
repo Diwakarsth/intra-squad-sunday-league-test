@@ -8,7 +8,7 @@ const firebaseConfig = {
   appId: "1:390341357300:web:22443b7f9fba6c7af838a1"
 };
 
-firebase.initializeApp(firebaseConfig);
+firebase.initializeApp(window.ISSL_FIREBASE_OVERRIDE || firebaseConfig);
 // Direct photo upload configuration (Cloudinary free plan).
 // Set these two values once after creating an unsigned image-only upload preset.
 const CLOUDINARY_CLOUD_NAME = "w4yvxtsl";
@@ -545,6 +545,7 @@ function startLiveData(){
   const listeningCompetitionId=selectedCompetitionId;
   const ref=competitionDocRef(listeningCompetitionId);
   leagueRef=ref;
+  startBroadcasts(listeningCompetitionId);
   unsubscribeLeague = ref.onSnapshot(async snapshot => {
     if(listeningCompetitionId!==selectedCompetitionId)return;
     cloudReady = true;
@@ -750,7 +751,7 @@ function activateTab(tabId){
   if(tabId==="home"&&!routeCompetition()&&selectedCompetitionId!==currentCompetitionId){switchCompetition(currentCompetitionId);}
   if(tabId==="competitions"){const url=new URL(location.href);url.searchParams.delete("competition");if(url.href!==location.href)history.replaceState({},"",url);}
 
-  const secondary=["standings","top-scorers","awards","gallery","future-events","admin"];
+  const secondary=["standings","top-scorers","awards","gallery","future-events","live-tv","admin"];
   const primary=secondary.includes(tabId)?"more":tabId;
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===primary));
   document.querySelectorAll("main section").forEach(sec=>sec.classList.toggle("active",sec.id===tabId));
@@ -1195,6 +1196,7 @@ function render(){
       <div class="score">${matchHasScore?`${Number(f.homeScore)}–${Number(f.awayScore)}`:"VS"}<div class="badge">${label}</div></div>
       <div class="fixture-team">${logoHtml(f.away)}<strong>${teamName(f.away)}</strong></div>
       <div class="fixture-meta muted">${f.date||""}${f.time?` • ${f.time}`:""}${f.venue?`<br>${f.venue}`:""}${finalAutoNote}</div>
+      ${broadcastButton(f)}
       ${canOpen?`<div class="fixture-details-hint">${expandedFixtureId===f.id?"Hide":"View"} match details</div>`:""}
       ${expandedFixtureId===f.id?fixtureDetailsHtml(f):""}</div>`;
   }).join("");
@@ -1257,6 +1259,7 @@ function render(){
   renderTeamManager();
   renderFixtureManager();
   renderFutureEvents();
+  renderBroadcastTV();
   const liveStandingsToggle=document.querySelector("#liveStandingsToggle");
   if(liveStandingsToggle) liveStandingsToggle.checked=data.settings?.liveStandings!==false;
 }
@@ -1557,14 +1560,32 @@ async function selectRecommendedPotm(playerId){
   try{await save();flash();render();}catch(err){alert(err.message);}
 }
 function renderControlCenter(){
-  const f=selectedControlMatch(); if(!f)return;
+  renderBroadcastAdmin();
+  const f=selectedControlMatch();
+  const score=document.querySelector("#controlScore");
+  if(!f){
+    document.querySelector("#controlMatchName").textContent="No match selected";
+    const st=document.querySelector("#controlStatusText");
+    st.textContent="No fixtures"; st.className="muted";
+    document.querySelector("#controlHomeName").textContent="Home";
+    document.querySelector("#controlAwayName").textContent="Away";
+    score.textContent="—";
+    score.setAttribute("aria-label","No match selected");
+    document.querySelector("#controlClock").textContent="00:00";
+    ["startMatchBtn","halfTimeBtn","pauseMatchBtn","resumeMatchBtn","endMatchBtn","resetCompletedMatchBtn","homeGoalBtn","awayGoalBtn"].forEach(id=>document.getElementById(id).disabled=true);
+    renderPotmRecommendation(null);
+    renderLineupManager();
+    return;
+  }
   const status=normalizedStatus(f);
   document.querySelector("#controlMatchName").textContent=`${teamName(f.home)} vs ${teamName(f.away)}`;
   const text=status==="live"?"🔴 LIVE":status==="halftime"?"Half Time":status==="paused"?"Paused":status==="finished"?"Full Time":"Scheduled";
   const st=document.querySelector("#controlStatusText"); st.textContent=text; st.className=`${status==="live"?"status-live":status==="halftime"?"status-halftime":status==="paused"?"status-paused":status==="finished"?"status-finished":"muted"}`;
   document.querySelector("#controlHomeName").textContent=teamName(f.home);
   document.querySelector("#controlAwayName").textContent=teamName(f.away);
-  document.querySelector("#controlScore").textContent=`${Number(f.homeScore||0)}–${Number(f.awayScore||0)}`;
+  const scoreText=`${Number(f.homeScore||0)}–${Number(f.awayScore||0)}`;
+  if(score.textContent!==scoreText)score.textContent=scoreText;
+  score.setAttribute("aria-label",`${teamName(f.home)} ${Number(f.homeScore||0)}, ${teamName(f.away)} ${Number(f.awayScore||0)}`);
   document.querySelector("#controlClock").textContent=formatClock(elapsedSeconds(f));
   document.querySelector("#startMatchBtn").disabled=status!=="scheduled";
   document.querySelector("#halfTimeBtn").disabled=status!=="live";
@@ -2187,7 +2208,7 @@ document.addEventListener("click",e=>{
  const team=e.target.closest("[data-open-team]");if(team){e.stopPropagation();activateTab("teams");const target=document.querySelector(`[data-team-card="${team.dataset.openTeam}"]`);target?.scrollIntoView({behavior:"smooth",block:"center"});}
 });
 document.querySelector("#fixtureList").addEventListener("click",e=>{
-  if(e.target.closest("[data-player-profile]"))return;
+  if(e.target.closest("[data-player-profile],[data-watch-fixture]"))return;
   const row=e.target.closest("[data-fixture-id]");
   if(!row)return;
   expandedFixtureId=expandedFixtureId===row.dataset.fixtureId?"":row.dataset.fixtureId;
@@ -2340,7 +2361,7 @@ setInterval(()=>{
 },1000);
 
 function flash(){const n=document.querySelector("#notice");n.style.display="block";setTimeout(()=>n.style.display="none",1800)}
-function openLogin(){document.querySelector("#loginError").style.display="none";document.querySelector("#loginModal").classList.add("open");setTimeout(()=>document.querySelector("#adminUsername").focus(),50)}
+function openLogin(){if(window.ISSL_READ_ONLY)return alert("This test deployment is read-only until configured with a separate Firebase project.");document.querySelector("#loginError").style.display="none";document.querySelector("#loginModal").classList.add("open");setTimeout(()=>document.querySelector("#adminUsername").focus(),50)}
 function closeLogin(){document.querySelector("#loginModal").classList.remove("open");document.querySelector("#loginForm").reset()}
 document.querySelector("#authBtn").addEventListener("click",async ()=>{
   if(isAdmin){
@@ -2351,6 +2372,7 @@ document.querySelector("#closeLogin").addEventListener("click",closeLogin);
 document.querySelector("#loginModal").addEventListener("click",e=>{if(e.target.id==="loginModal")closeLogin()});
 document.querySelector("#loginForm").addEventListener("submit",async e=>{
   e.preventDefault();
+  if(window.ISSL_READ_ONLY)return;
   const email=document.querySelector("#adminUsername").value.trim().toLowerCase();
   const password=document.querySelector("#adminPassword").value;
   const errorBox=document.querySelector("#loginError");
@@ -2405,8 +2427,9 @@ document.querySelector("#installAppBtn")?.addEventListener("click",async()=>{
 window.addEventListener("appinstalled",()=>{ deferredInstallPrompt=null; });
 
 auth.onAuthStateChanged(user=>{
-  isAdmin=Boolean(user && user.email?.toLowerCase()===ADMIN_EMAIL);
+  isAdmin=Boolean(!window.ISSL_READ_ONLY && user && user.email?.toLowerCase()===ADMIN_EMAIL);
   updateAuthUI();
+  renderBroadcastAdmin();
   if(isAdmin && !cloudReady) setStatus("Admin connected • Connecting to live data…");
   if(isAdmin){
     leagueConfigRef.get().then(snap=>{if(!snap.exists)return leagueConfigRef.set({competitions:structuredClone(DEFAULT_COMPETITIONS),currentCompetitionId,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}).catch(()=>{});
@@ -2423,7 +2446,7 @@ document.querySelector("#playerProfileModal")?.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeLogin();closePlayerProfile();}});
 if("serviceWorker" in navigator){
-  navigator.serviceWorker.register("sw.js?v=1.4-final").then(reg=>{
+  navigator.serviceWorker.register("sw.js?v=1.5-youtube").then(reg=>{
     reg.update().catch(()=>{});
     reg.addEventListener("updatefound",()=>{
       const worker=reg.installing;
@@ -2441,6 +2464,7 @@ if("serviceWorker" in navigator){
     if(reloading)return; reloading=true; location.reload();
   });
 }
+initBroadcastUI();
 render();
 updateAuthUI();
 startMediaData();

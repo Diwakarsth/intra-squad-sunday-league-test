@@ -110,3 +110,9 @@ Note: This is a non-destructive frontend update. Existing Firestore data is not 
 - High contrast navy and white homepage, reordered dashboard, gallery preview, Instagram after gallery, competition shortcut row, league banner.
 - Competition shortcut buttons open the competitions catalog for accurate selection.
 - Dynamic league data remains loaded from Firebase.
+
+## Version 1.5 — PRISM / YouTube
+- Merged the Match Control scoreboard visibility fix, including mobile goal button layout and no-fixture state.
+- Added per-competition, per-fixture broadcast metadata, manually managed scheduled/live/replay status and a public Live TV page.
+- Added read-only scoreboard overlay with fixture-specific links and demo mode.
+- Preserved original fixture, event and roster management and Firebase settings. No migration.
